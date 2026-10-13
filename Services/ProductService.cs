@@ -121,4 +121,23 @@ public class ProductService(ApplicationDbContext context)
 
     return productDto;
   }
+
+  // Deletes a product by id, returns false if it does not exist
+  public async Task<bool> DeleteProductAsync(int id)
+  {
+    // Look up the product entity (we need the entity itself not the DTO)
+    Product? product = await context.Products.FirstOrDefaultAsync(p => p.Id == id);
+
+    // Nothing to delete
+    if (product is null)
+    {
+      return false;
+    }
+
+    // Mark the entity for removal and write it to the database
+    context.Products.Remove(product);
+    await context.SaveChangesAsync();
+
+    return true;
+  }
 }

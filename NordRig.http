@@ -37,3 +37,7 @@ Content-Type: application/json
   "price": 0,
   "image": ""
 }
+
+### Delete product, 204 if deleted and 404 if it does not exist.
+DELETE {{NordRig_HostAddress}}/api/products/4
+Content-Type: application/json

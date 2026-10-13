@@ -103,5 +103,20 @@ public static class ProductEndpoints
       // 201 Created, with the address of the new product in the location header
       return Results.Created($"/api/products/{productDto.Id}", productDto);
     });
+
+    // DELETE /api/products/{id} - remove a product, 204 if deleted, 404 if it does not exist.
+    app.MapDelete("/api/products/{id:int}", async (int id, ProductService productService) =>
+    {
+      // Ask the service to delete, it returns false when the id does not exist
+      bool deleted = await productService.DeleteProductAsync(id);
+
+      if (!deleted)
+      {
+        return Results.NotFound();
+      }
+
+      // 204 = success, nothing to send back.
+      return Results.NoContent();
+    });
   }
 }
