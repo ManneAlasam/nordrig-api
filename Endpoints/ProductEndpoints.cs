@@ -1,0 +1,20 @@
+﻿using NordRig.Dtos;
+using NordRig.Services;
+
+namespace NordRig.Endpoints;
+
+// Groups all product routes so Program.cs stays small
+public static class ProductEndpoints
+{
+  // Extension method that registers the product routes on the app
+  public static void MapProductEndpoints(this WebApplication app)
+  {
+    // GET /api/products return all products
+    app.MapGet("/api/products", async (ProductService productService) =>
+    {
+      List<ProductDto> productDtos = await productService.GetAllProductsAsync();
+
+      return Results.Ok(productDtos);
+    });
+  }
+}

@@ -1,6 +1,5 @@
 @NordRig_HostAddress = http://localhost:5243
 
-GET {{NordRig_HostAddress}}/weatherforecast/
+### Get all products
+GET {{NordRig_HostAddress}}/api/products
 Accept: application/json
-
-###
