@@ -36,7 +36,9 @@ public class ProductService(ApplicationDbContext context)
   public async Task<ProductDto?> GetProductByIdAsync(int id)
   {
     // FirstOrDefaultAsync returns the first match, or null if nothing matches
-    Product? product = await context.Products.FirstOrDefaultAsync(product => product.Id == id);
+    Product? product = await context
+      .Products
+      .FirstOrDefaultAsync(product => product.Id == id);
 
     if (product == null)
     {
@@ -52,5 +54,31 @@ public class ProductService(ApplicationDbContext context)
       product.UrlSlug);
 
     return productDto;
+  }
+
+  // Returns a list with the product that has the given slug (0 or 1 items)
+  public async Task<List<ProductDto>> GetProductsBySlugAsync(string slug)
+  {
+    // The slug is unique so the query returns at most one product
+    List<Product> products = await context.Products
+      .Where(product => product.UrlSlug == slug)
+      .ToListAsync();
+
+    List<ProductDto> productDtos = [];
+
+    foreach (Product product in products)
+    {
+      ProductDto productDto = new ProductDto(
+        product.Id,
+        product.Name,
+        product.Description,
+        product.Price,
+        product.Image,
+        product.UrlSlug);
+
+      productDtos.Add(productDto);
+    }
+
+    return productDtos;
   }
 }

@@ -10,9 +10,20 @@ public static class ProductEndpoints
   public static void MapProductEndpoints(this WebApplication app)
   {
     // GET /api/products return all products
-    app.MapGet("/api/products", async (ProductService productService) =>
+    // GET /api/products?slug=... returns a list with 0 or 1 products that match the slug.
+    app.MapGet("/api/products", async (string? slug, ProductService productService) =>
     {
-      List<ProductDto> productDtos = await productService.GetAllProductsAsync();
+      // No slug in the query string: return all products
+      if (string.IsNullOrWhiteSpace(slug))
+      {
+        List<ProductDto> allProductDtos = await productService.GetAllProductsAsync();
+
+        return Results.Ok(allProductDtos);
+      }
+
+      // Always 200 OK, the list is empty if no product has that slug.
+
+      List<ProductDto> productDtos = await productService.GetProductsBySlugAsync(slug);
 
       return Results.Ok(productDtos);
     });
@@ -29,5 +40,7 @@ public static class ProductEndpoints
 
       return Results.Ok(productDto);
     });
+
+    
   }
 }
