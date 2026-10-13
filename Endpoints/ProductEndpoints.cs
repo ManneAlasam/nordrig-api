@@ -41,6 +41,67 @@ public static class ProductEndpoints
       return Results.Ok(productDto);
     });
 
-    
+    // POST /api/products creates a product.
+    // 201 Created with the new product, or 400 with validation errors.
+    app.MapPost("/api/products", async (CreateProductDto createProductDto, ProductService productService) =>
+    {
+      // Collects all validation errors. Key = field name
+      Dictionary<string, string[]> errors = [];
+
+      if (string.IsNullOrWhiteSpace(createProductDto.Name))
+      {
+        errors["name"] = ["Name is required."];
+      }
+      else if (createProductDto.Name.Length > 100)
+      {
+        errors["name"] = ["Name can be at most 100 characters"];
+      }
+      else if (SlugHelper.CreateSlug(createProductDto.Name) == "")
+      {
+        errors["name"] = ["Name must contain at least one letter or digit."];
+      }
+
+      if (string.IsNullOrWhiteSpace(createProductDto.Description))
+      {
+        errors["description"] = ["Description is required."];
+      }
+      else if (createProductDto.Description.Length > 1000)
+      {
+        errors["description"] = ["Description can be at most 1000 characters"];
+      }
+
+      if (createProductDto.Price <= 0)
+      {
+        errors["price"] = ["Price must be greater than 0."];
+      }
+
+      if (string.IsNullOrWhiteSpace(createProductDto.Image))
+      {
+        errors["image"] = ["Image is required."];
+      }
+      else if (createProductDto.Image.Length > 200)
+      {
+        errors["image"] = ["Image can be at most 200 characters."];
+      }
+
+      // Any errors so far: respond 400 with ProblemDetails and the errors
+      if (errors.Count > 0)
+      {
+        return Results.ValidationProblem(errors);
+      }
+
+      ProductDto? productDto = await productService.CreateProductAsync(createProductDto);
+
+      // null means a product with the same slug already exists
+      if (productDto == null)
+      {
+        errors["name"] = ["A product with this name already exists."];
+
+        return Results.ValidationProblem(errors);
+      }
+
+      // 201 Created, with the address of the new product in the location header
+      return Results.Created($"/api/products/{productDto.Id}", productDto);
+    });
   }
 }

@@ -81,4 +81,44 @@ public class ProductService(ApplicationDbContext context)
 
     return productDtos;
   }
+
+  // Creates a product and returns as a DTO
+  // Returns null if a product with the same slug already exists
+  public async Task<ProductDto?> CreateProductAsync(CreateProductDto createProductDto)
+  {
+    // Generate the slug from the name. Name is validated in the endpoint before this runs.
+    string slug = SlugHelper.CreateSlug(createProductDto.Name!);
+
+    // The slug must be unique. Check if one already exists
+    bool slugExists = await context.Products.AnyAsync(product => product.UrlSlug == slug);
+
+    if (slugExists)
+    {
+      return null;
+    }
+
+    Product product = new Product
+    {
+      Name = createProductDto.Name!,
+      Description = createProductDto.Description!,
+      Price = createProductDto.Price,
+      Image = createProductDto.Image!,
+      UrlSlug = slug
+    };
+
+    // Add the new product and save it to the database
+    context.Products.Add(product);
+    await context.SaveChangesAsync();
+
+    // The Database has now created the id and can be returned.
+    ProductDto productDto = new ProductDto(
+      product.Id,
+      product.Name,
+      product.Description,
+      product.Price,
+      product.Image,
+      product.UrlSlug);
+
+    return productDto;
+  }
 }

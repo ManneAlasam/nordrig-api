@@ -10,4 +10,3 @@ public record ProductDto
   string Image,
   string UrlSlug
   );
-

@@ -13,3 +13,27 @@ Accept: application/json
 ### Change the slug to test: crucial-p310-ssd-1tb = one product, abc = empty list. Both return 200.
 GET {{NordRig_HostAddress}}/api/products?slug=crucial-p310-ssd-1tb
 Accept: application/json
+
+### Create product (valid, should return 201)
+### Run it a second time to test a duplicate name: Should return 400.
+POST {{NordRig_HostAddress}}/api/products
+Content-Type: application/json
+
+{
+  "name": "Logitech G502 Mus",
+  "description": "Gaming-mus med 25 000 DPI",
+  "price": 1299.00,
+  "image": "logitech-g502.jpg"
+}
+
+### Create product (invalid, should return 400)
+## Try: empty name, price 0, or a missing field.
+POST {{NordRig_HostAddress}}/api/products
+Content-Type: application/json
+
+{
+  "name": "",
+  "description": "",
+  "price": 0,
+  "image": ""
+}
