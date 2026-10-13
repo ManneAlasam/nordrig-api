@@ -1,0 +1,6 @@
+@NordRig_HostAddress = http://localhost:5243
+
+GET {{NordRig_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
