@@ -16,5 +16,18 @@ public static class ProductEndpoints
 
       return Results.Ok(productDtos);
     });
+
+    // GET /api/products/{id} returns one product, or 404 if it does not exist
+    app.MapGet("/api/products/{id:int}", async (int id, ProductService productService) =>
+    {
+      ProductDto? productDto = await productService.GetProductByIdAsync(id);
+
+      if (productDto == null)
+      {
+        return Results.NotFound();
+      }
+
+      return Results.Ok(productDto);
+    });
   }
 }

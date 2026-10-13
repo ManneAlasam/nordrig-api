@@ -31,4 +31,26 @@ public class ProductService(ApplicationDbContext context)
     }
     return productDtos;
   }
+
+  // Returns one product by id, or null if it does not exist
+  public async Task<ProductDto?> GetProductByIdAsync(int id)
+  {
+    // FirstOrDefaultAsync returns the first match, or null if nothing matches
+    Product? product = await context.Products.FirstOrDefaultAsync(product => product.Id == id);
+
+    if (product == null)
+    {
+      return null;
+    }
+
+    ProductDto productDto = new ProductDto(
+      product.Id,
+      product.Name,
+      product.Description,
+      product.Price,
+      product.Image,
+      product.UrlSlug);
+
+    return productDto;
+  }
 }

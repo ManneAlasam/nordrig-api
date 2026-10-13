@@ -3,3 +3,8 @@
 ### Get all products
 GET {{NordRig_HostAddress}}/api/products
 Accept: application/json
+
+### Get product by id
+### If id doesn't exist or is not a number return 404.
+GET {{NordRig_HostAddress}}/api/products/1
+Accept: application/json
