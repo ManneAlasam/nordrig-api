@@ -41,3 +41,7 @@ Content-Type: application/json
 ### Delete product, 204 if deleted and 404 if it does not exist.
 DELETE {{NordRig_HostAddress}}/api/products/4
 Content-Type: application/json
+
+### Get all categories, each with its products. Returns 200.
+GET {{NordRig_HostAddress}}/api/categories
+Accept: application/json

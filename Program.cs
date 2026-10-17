@@ -12,9 +12,15 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // Register the service so it can be injected into the endpoints
 builder.Services.AddScoped<ProductService>();
 
+// Register the service so it can be injected into the endpoints
+builder.Services.AddScoped<CategoryService>();
+
 var app = builder.Build();
 
 // Register all product routes
 app.MapProductEndpoints();
+
+// Register all category routes
+app.MapCategoryEndpoints();
 
 app.Run();
