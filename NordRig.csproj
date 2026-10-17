@@ -14,4 +14,12 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <EditorConfigFiles Remove="D:\Utbildning\Kurs-8\NordRig\.editorconfig" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="D:\Utbildning\Kurs-8\NordRig\.editorconfig" />
+  </ItemGroup>
+
 </Project>

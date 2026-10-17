@@ -45,3 +45,8 @@ Content-Type: application/json
 ### Get all categories, each with its products. Returns 200.
 GET {{NordRig_HostAddress}}/api/categories
 Accept: application/json
+
+### Get category by id
+### 1 = found. An id that does not exist (e.g. 999) or a non-number returns 404.
+GET {{NordRig_HostAddress}}/api/categories/1
+Accept: application/json

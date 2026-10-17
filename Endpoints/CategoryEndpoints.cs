@@ -16,5 +16,19 @@ public static class CategoryEndpoints
 
       return Results.Ok(categoryDtos);
     });
+
+    // GET /api/categories/{id:int} - returns one category, 404 if the id does not exist
+    app.MapGet("/api/categories/{id:int}", async (int id, CategoryService categoryService) =>
+    {
+      // THe service returns null when the category does not exist
+      CategoryDto? categoryDto = await categoryService.GetCategoryByIdAsync(id);
+
+      if (categoryDto is null)
+      {
+        return Results.NotFound();
+      }
+
+      return Results.Ok(categoryDto);
+    });
   }
 }

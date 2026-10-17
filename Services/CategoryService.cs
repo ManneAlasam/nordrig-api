@@ -50,4 +50,43 @@ public class CategoryService(ApplicationDbContext context)
 
     return categoryDtos;
   }
+
+  // Returns one category with its products, or null if the id does not exist
+  public async Task<CategoryDto?> GetCategoryByIdAsync(int id)
+  {
+    // Include loads the related products too, FirstOrDefault gives null if not found
+    Category? category = await context.Categories
+      .Include(category => category.Products)
+      .FirstOrDefaultAsync(category => category.Id == id);
+
+    if (category is null)
+    {
+      return null;
+    }
+
+    // Map the category products to productDto first
+    List<ProductDto> productDtos = [];
+
+    foreach (Product product in category.Products)
+    {
+      ProductDto productDto = new ProductDto(
+        product.Id,
+        product.Name,
+        product.Description,
+        product.Price,
+        product.Image,
+        product.UrlSlug);
+
+      productDtos.Add(productDto);
+    }
+
+    CategoryDto categoryDto = new CategoryDto(
+      category.Id,
+      category.Name,
+      category.Image,
+      category.UrlSlug,
+      productDtos);
+
+    return categoryDto;
+  }
 }
