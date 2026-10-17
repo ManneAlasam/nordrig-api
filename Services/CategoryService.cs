@@ -131,4 +131,40 @@ public class CategoryService(ApplicationDbContext context)
 
     return categoryDtos;
   }
+
+  // Creates a category, returns null if a category with the same slug already exists
+  public async Task<CategoryDto?> CreateCategoryAsync(CreateCategoryDto createCategoryDto)
+  {
+    // Generate the slug from the name. Name is validated in the endpoint before this runs.
+    string slug = SlugHelper.CreateSlug(createCategoryDto.Name!);
+
+    // The slug must be unique. Check if one already exists
+    bool slugExists = await context.Categories.AnyAsync(category => category.UrlSlug == slug);
+
+    if (slugExists)
+    {
+      return null;
+    }
+
+    Category category = new Category
+    {
+      Name = createCategoryDto.Name!,
+      Image = createCategoryDto.Image!,
+      UrlSlug = slug
+    };
+
+    // Add the new category and save it to the database
+    context.Categories.Add(category);
+    await context.SaveChangesAsync();
+
+    // The database has now created the id. A new category has no products yet
+    CategoryDto categoryDto = new CategoryDto(
+      category.Id,
+      category.Name,
+      category.Image,
+      category.UrlSlug,
+      []);
+
+    return categoryDto;
+  }
 }

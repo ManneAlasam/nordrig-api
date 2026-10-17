@@ -40,5 +40,54 @@ public static class CategoryEndpoints
 
       return Results.Ok(categoryDto);
     });
+
+    // POST /api/categories - create a category, 201 if created, 400 if validation fails.
+    app.MapPost("/api/categories", async (CreateCategoryDto createCategoryDto, CategoryService categoryService) =>
+    {
+      // Collects  all validation errors. Key = field name
+      Dictionary<string, string[]> errors = [];
+
+      if (string.IsNullOrWhiteSpace(createCategoryDto.Name))
+      {
+        errors["name"] = ["Name is required."];
+      }
+      else if (createCategoryDto.Name.Length > 100)
+      {
+        errors["name"] = ["Name can be at most 100 characters."];
+      }
+      else if (SlugHelper.CreateSlug(createCategoryDto.Name) == "")
+      {
+        errors["name"] = ["Name must contain at least one letter or digit."];
+      }
+
+      if (string.IsNullOrWhiteSpace(createCategoryDto.Image))
+      {
+        errors["image"] = ["Image is required."];
+      }
+      else if (createCategoryDto.Image.Length > 200)
+      {
+        errors["image"] = ["Image can be at most 200 characters."];
+      }
+
+      // Any errors so far: respond 400 with ProblemDetails and the errors
+      if (errors.Count > 0)
+      {
+        return Results.ValidationProblem(errors);
+      }
+
+      CategoryDto? categoryDto = await categoryService.CreateCategoryAsync(createCategoryDto);
+
+      // null means a category  with the same slug already exists
+      if (categoryDto is null)
+      {
+        errors["name"] = ["A category with this name already exists."];
+
+        return Results.ValidationProblem(errors);
+      }
+
+      // 201 Created, with the address of the new category in the location header
+      return Results.Created($"/api/categories/{categoryDto.Id}", categoryDto);
+    });
   }
 }
+
