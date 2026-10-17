@@ -1,0 +1,13 @@
+# Top-most editorconfig file
+root = true
+
+[*.cs]
+# Use spaces, 2 per indent level
+indent_style = space
+indent_size = 2
+
+# Opening braces on their own line (the style we already use)
+csharp_new_line_before_open_brace = all
+
+# Exactly one newline at the end of the file
+insert_final_newline = true
