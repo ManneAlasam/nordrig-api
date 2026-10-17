@@ -23,4 +23,8 @@ public class Product
   // Generated in the backend, e.g. "Crucial P310 SSD 1TB" becomes "crucial-p310-ssd-1tb"
   [MaxLength(120)]
   public required string UrlSlug { get; set; }
+
+  // Many-to-many: one product can be in many categories
+  public List<Category> Categories { get; set; } = [];
 }
+

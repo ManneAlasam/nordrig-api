@@ -8,7 +8,7 @@ using NordRig.Data;
 
 #nullable disable
 
-namespace NordRig.Data.Migrations
+namespace NordRig.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
     [Migration("20261013095939_InitialCreate")]

@@ -9,6 +9,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
   // Becomes the Products table
   public DbSet<Product> Products => Set<Product>();
 
+  // Becomes the Categories table
+  public DbSet<Category> Categories => Set<Category>();
+
   // Rules that cannot be written as attributes on the model.
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
@@ -20,6 +23,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     // Two prodcuts can never share the same UrlSlug
     modelBuilder.Entity<Product>()
       .HasIndex(product => product.UrlSlug)
+      .IsUnique();
+
+    // Two categories can never share the same UrlSlug
+    modelBuilder.Entity<Category>()
+      .HasIndex(category => category.UrlSlug)
       .IsUnique();
   }
 }

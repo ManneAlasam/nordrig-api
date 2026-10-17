@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace NordRig.Data.Migrations
+namespace NordRig.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration
