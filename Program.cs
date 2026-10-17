@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NordRig.Data;
 using NordRig.Endpoints;
 using NordRig.Services;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +16,9 @@ builder.Services.AddScoped<ProductService>();
 // Register the service so it can be injected into the endpoints
 builder.Services.AddScoped<CategoryService>();
 
+// Generate an OpenAPI description of all endpoints
+builder.Services.AddOpenApi();
+
 var app = builder.Build();
 
 // Register all product routes
@@ -23,4 +27,10 @@ app.MapProductEndpoints();
 // Register all category routes
 app.MapCategoryEndpoints();
 
+// Serve the OpenAPI description (/openapi/v1.json) and the Scalar UI (/scalar)
+app.MapOpenApi();
+app.MapScalarApiReference();
+
 app.Run();
+
+
