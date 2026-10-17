@@ -88,6 +88,21 @@ public static class CategoryEndpoints
       // 201 Created, with the address of the new category in the location header
       return Results.Created($"/api/categories/{categoryDto.Id}", categoryDto);
     });
+
+    // DELETE /api/categories/{id} - remove a category, 204 if deleted, 404 if it does not exist.
+    app.MapDelete("/api/categories/{id:int}", async (int id, CategoryService categoryService) =>
+    {
+      // Ask the service to delete, it returns false when the id does not exist
+      bool deleted = await categoryService.DeleteCategoryAsync(id);
+
+      if (!deleted)
+      {
+        return Results.NotFound();
+      }
+
+      // 204 = success, nothing to send back.
+      return Results.NoContent();
+    });
   }
 }
 

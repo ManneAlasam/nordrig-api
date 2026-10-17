@@ -167,4 +167,24 @@ public class CategoryService(ApplicationDbContext context)
 
     return categoryDto;
   }
+
+  // Deletes a category by id, returns false if it does not exist
+  public async Task<bool> DeleteCategoryAsync(int id)
+  {
+    // Look up the category entity (we need the entity itself, not a DTO)
+    Category? category = await context.Categories.FirstOrDefaultAsync(category => category.Id == id);
+
+    // Nothing to delete
+    if (category is null)
+    {
+      return false;
+    }
+
+    // Mark the entity for removal and write it to the database
+    // The rows in the join table are removed automatically (cascade), the products stay
+    context.Categories.Remove(category);
+    await context.SaveChangesAsync();
+
+    return true;
+  }
 }
