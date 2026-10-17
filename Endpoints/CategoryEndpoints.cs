@@ -10,9 +10,19 @@ public static class CategoryEndpoints
   public static void MapCategoryEndpoints(this WebApplication app)
   {
     // GET /api/categories - returns all categories with their products
-    app.MapGet("/api/categories", async (CategoryService categoryService) =>
+    // GET /api/categories?slug=... returns a list with 0 or 1 categories that match the slug
+    app.MapGet("/api/categories", async (string? slug, CategoryService categoryService) =>
     {
-      List<CategoryDto> categoryDtos = await categoryService.GetAllCategoriesAsync();
+      // No slug in the query string: return all categories
+      if (string.IsNullOrWhiteSpace(slug))
+      {
+        List<CategoryDto> allCategoryDtos = await categoryService.GetAllCategoriesAsync();
+
+        return Results.Ok(allCategoryDtos);
+      }
+
+      // Always 200 OK. The list is empty if no category has a slug
+      List<CategoryDto> categoryDtos = await categoryService.GetCategoriesBySlugAsync(slug);
 
       return Results.Ok(categoryDtos);
     });

@@ -89,4 +89,46 @@ public class CategoryService(ApplicationDbContext context)
 
     return categoryDto;
   }
+
+  // Returns the categories matching the slug, as a list with 0 or 1 items
+  public async Task<List<CategoryDto>> GetCategoriesBySlugAsync(string slug)
+  {
+    // Fetch the category with this slug, including its products
+    List<Category> categories = await context.Categories
+      .Include(category => category.Products)
+      .Where(category => category.UrlSlug == slug)
+      .ToListAsync();
+
+    List<CategoryDto> categoryDtos = [];
+
+    foreach (Category category in categories)
+    {
+      // Map the category products to ProductDto first
+      List<ProductDto> productDtos = [];
+
+      foreach (Product product in category.Products)
+      {
+        ProductDto productDto = new ProductDto(
+          product.Id,
+          product.Name,
+          product.Description,
+          product.Price,
+          product.Image,
+          product.UrlSlug);
+
+        productDtos.Add(productDto);
+      }
+
+      CategoryDto categoryDto = new CategoryDto(
+        category.Id,
+        category.Name,
+        category.Image,
+        category.UrlSlug,
+        productDtos);
+
+      categoryDtos.Add(categoryDto);
+    }
+
+    return categoryDtos;
+  }
 }
