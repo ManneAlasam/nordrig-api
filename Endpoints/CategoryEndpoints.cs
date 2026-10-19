@@ -7,7 +7,7 @@ namespace NordRig.Endpoints;
 public static class CategoryEndpoints
 {
   // Extension method so Program.cs can call app.MapCategoryEndpoints()
-  public static void MapCategoryEndpoints(this WebApplication app)
+  public static async Task MapCategoryEndpoints(this WebApplication app)
   {
     // GET /api/categories - returns all categories with their products
     // GET /api/categories?slug=... returns a list with 0 or 1 categories that match the slug
@@ -101,6 +101,20 @@ public static class CategoryEndpoints
       }
 
       // 204 = success, nothing to send back.
+      return Results.NoContent();
+    });
+
+    // POST /api/categories/{categoryId:int}/products/{productId:int} - add product to a category
+    // 204 if added, 404 if the category or the product does not exist
+    app.MapPost("/api/categories/{categoryId:int}/products/{productId:int}", async (int categoryId, int productId, CategoryService categoryService) =>
+    {
+      bool added = await categoryService.AddProductToCategoryAsync(categoryId, productId);
+
+      if (!added)
+      {
+        return Results.NotFound();
+      }
+
       return Results.NoContent();
     });
   }

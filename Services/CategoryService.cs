@@ -187,4 +187,33 @@ public class CategoryService(ApplicationDbContext context)
 
     return true;
   }
+
+  // Adds a product to a category, returns false if the category or the product does not exist.
+  public async Task<bool> AddProductToCategoryAsync(int categoryId, int productId)
+  {
+    // Load the category with its products so we can see what it already contains
+    Category? category = await context.Categories
+      .Include(category => category.Products)
+      .FirstOrDefaultAsync(category => category.Id == categoryId);
+
+    Product? product = await context.Products
+      .FirstOrDefaultAsync(product => product.Id == productId);
+
+    // Either one is missing: nothing to connect
+    if (category is null || product is null)
+    {
+      return false;
+    }
+
+    bool alreadyInCategory = category.Products.Any(existingProduct => existingProduct.Id == productId);
+
+    if (!alreadyInCategory)
+    {
+      // EF adds a row in the join table when we add to the collection and save
+      category.Products.Add(product);
+      await context.SaveChangesAsync();
+    }
+
+    return true;
+  }
 }
