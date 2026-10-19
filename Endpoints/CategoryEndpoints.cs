@@ -117,6 +117,20 @@ public static class CategoryEndpoints
 
       return Results.NoContent();
     });
+
+    // DELETE /api/categories/{categoryId:int}/products/{productId:int} - remove a product from category
+    // 204 if removed, 404 if the category or the product does not exist or they are not connected
+    app.MapDelete("/api/categories/{categoryId:int}/products/{productId:int}", async (int categoryId, int productId, CategoryService categoryService) =>
+    {
+      bool removed = await categoryService.RemoveProductFromCategoryAsync(categoryId, productId);
+
+      if (!removed)
+      {
+        return Results.NotFound();
+      }
+
+      return Results.NoContent();
+    });
   }
 }
 

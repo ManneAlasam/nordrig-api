@@ -216,4 +216,35 @@ public class CategoryService(ApplicationDbContext context)
 
     return true;
   }
+
+  // Removes a product from a category, returns false if the category does not exist
+  // or the product is not in the category
+  public async Task<bool> RemoveProductFromCategoryAsync(int categoryId, int productId)
+  {
+    // Load the category with its products so we can see what it already contains
+    Category? category = await context.Categories
+      .Include(category => category.Products)
+      .FirstOrDefaultAsync(category => category.Id == categoryId);
+
+    if (category is null)
+    {
+      return false;
+    }
+
+    // Find the product among the products of this category
+    Product? product = category.Products
+      .FirstOrDefault(existingProduct => existingProduct.Id == productId);
+
+    // The product does not exist or it is not in this category: nothing to remove
+    if (product is null)
+    {
+      return false;
+    }
+
+    // Removing from the list deletes the row in the join table, the product itself stays
+    category.Products.Remove(product);
+    await context.SaveChangesAsync();
+
+    return true;
+  }
 }
