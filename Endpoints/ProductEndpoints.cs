@@ -9,23 +9,40 @@ public static class ProductEndpoints
   // Extension method that registers the product routes on the app
   public static void MapProductEndpoints(this WebApplication app)
   {
-    // GET /api/products return all products
+    // GET /api/products?page=1&pageSize=10 returns one page of products
     // GET /api/products?slug=... returns a list with 0 or 1 products that match the slug.
-    app.MapGet("/api/products", async (string? slug, ProductService productService) =>
+    app.MapGet("/api/products", async (string? slug, ProductService productService, int page = 1, int pageSize = 10) =>
     {
-      // No slug in the query string: return all products
-      if (string.IsNullOrWhiteSpace(slug))
+      // A slug in the query string: always 200 OK, the list is empty if no product has that slug.
+      if (!string.IsNullOrWhiteSpace(slug))
       {
-        List<ProductDto> allProductDtos = await productService.GetAllProductsAsync();
+        List<ProductDto> productDtos = await productService.GetProductsBySlugAsync(slug);
 
-        return Results.Ok(allProductDtos);
+        return Results.Ok(productDtos);
       }
 
-      // Always 200 OK, the list is empty if no product has that slug.
+      // Collects validation errors for the paging values. Key = parameter name.
+      Dictionary<string, string[]> errors = [];
 
-      List<ProductDto> productDtos = await productService.GetProductsBySlugAsync(slug);
+      if (page < 1)
+      {
+        errors["page"] = ["Page must be 1 or greater."];
+      }
 
-      return Results.Ok(productDtos);
+      if (pageSize < 1 || pageSize > 100)
+      {
+        errors["pageSize"] = ["PageSize must be between 1 and 100."];
+      }
+
+      // Any errors: respond 400 with ProblemDetails and the errors
+      if (errors.Count > 0)
+      {
+        return Results.ValidationProblem(errors);
+      }
+
+      List<ProductDto> allProductDtos = await productService.GetAllProductsAsync(page, pageSize);
+
+      return Results.Ok(allProductDtos);
     });
 
     // GET /api/products/{id} returns one product, or 404 if it does not exist

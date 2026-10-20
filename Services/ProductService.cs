@@ -8,15 +8,20 @@ namespace NordRig.Services;
 // Contains the logic for products so the endpoints stay thin
 public class ProductService(ApplicationDbContext context)
 {
-  // Returns all products from the database as DTOs
-  public async Task<List<ProductDto>> GetAllProductsAsync()
+  // Returns one page of products from the database as DTOs
+  public async Task<List<ProductDto>> GetAllProductsAsync(int page, int pageSize)
   {
-    // Fetch all rows from the Products Table as Product entities
-    List<Product> products = await context.Products.ToListAsync();
+    // OrderBy is needed so the pages always come in the same order
+    // Skip jumps over the products on earlier pages. Take picks the products for this page
+    List<Product> products = await context.Products
+      .OrderBy(product => product.Id)
+      .Skip((page - 1) * pageSize)
+      .Take(pageSize)
+      .ToListAsync();
 
     List<ProductDto> productDtos = [];
 
-    // Map each entity to a DTO so the entity is never exposed to the client
+    // Map each entity to a DTO so the entity is never exposed to the client.
     foreach (Product product in products)
     {
       ProductDto productDto = new ProductDto(
@@ -29,6 +34,7 @@ public class ProductService(ApplicationDbContext context)
 
       productDtos.Add(productDto);
     }
+
     return productDtos;
   }
 
