@@ -11,7 +11,7 @@ public class CategoryService(ApplicationDbContext context)
   // Returns all categories, each with its products, as DTOs
   public async Task<List<CategoryDto>> GetAllCategoriesAsync()
   {
-    // Include loads the related products too, otherwise Products would be empty
+    // Include loads the products, the response contains them
     List<Category> categories = await context.Categories
       .Include(category => category.Products)
       .ToListAsync();
@@ -246,5 +246,82 @@ public class CategoryService(ApplicationDbContext context)
     await context.SaveChangesAsync();
 
     return true;
+  }
+
+  public async Task<UpdateCategoryDto?> GetCategoryForUpdateAsync(int id)
+  {
+    Category? category = await context.Categories.FirstOrDefaultAsync(category => category.Id == id);
+
+    if (category is null)
+    {
+      return null;
+    }
+
+    // Copy only the fields a client is allowed to change (not id, not slug, not products)
+    UpdateCategoryDto updateCategoryDto = new UpdateCategoryDto
+    {
+      Name = category.Name,
+      Image = category.Image
+    };
+
+    return updateCategoryDto;
+  }
+
+  // Saves the patched values and returns the updated category, with its products, as a DTO
+  // Returns null if the category does not exist or if the new name gives a slug another category already has
+  public async Task<CategoryDto?> UpdateCategoryAsync(int id, UpdateCategoryDto updateCategoryDto)
+  {
+    // We need the entity itself to change it. Include loads he product, the respone contains them
+    Category? category = await context.Categories
+      .Include(category => category.Products)
+      .FirstOrDefaultAsync(category => category.Id == id);
+
+    if (category is null)
+    {
+      return null;
+    }
+
+    // The slug follows the name. The values are validated in the endpoint before this runs
+    string slug = SlugHelper.CreateSlug(updateCategoryDto.Name!);
+
+    // Another category (not this one) must not already use the slug
+    bool slugTaken = await context.Categories.AnyAsync(other => other.UrlSlug == slug && other.Id != id);
+
+    if (slugTaken)
+    {
+      return null;
+    }
+
+    category.Name = updateCategoryDto.Name!;
+    category.Image = updateCategoryDto.Image!;
+    category.UrlSlug = slug;
+
+    // EF notices that the tracked entity changed and writes and UPDATE
+    await context.SaveChangesAsync();
+
+    // Map the category products to ProductDto first
+    List<ProductDto> productDtos = [];
+
+    foreach (Product product in category.Products)
+    {
+      ProductDto productDto = new ProductDto(
+        product.Id,
+        product.Name,
+        product.Description,
+        product.Price,
+        product.Image,
+        product.UrlSlug);
+
+      productDtos.Add(productDto);
+    }
+
+    CategoryDto categoryDto = new CategoryDto(
+      category.Id,
+      category.Name,
+      category.Image,
+      category.UrlSlug,
+      productDtos);
+
+    return categoryDto;
   }
 }

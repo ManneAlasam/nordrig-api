@@ -1,4 +1,5 @@
-﻿using NordRig.Dtos;
+﻿using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
+using NordRig.Dtos;
 using NordRig.Services;
 
 namespace NordRig.Endpoints;
@@ -7,7 +8,7 @@ namespace NordRig.Endpoints;
 public static class CategoryEndpoints
 {
   // Extension method so Program.cs can call app.MapCategoryEndpoints()
-  public static async Task MapCategoryEndpoints(this WebApplication app)
+  public static void MapCategoryEndpoints(this WebApplication app)
   {
     // GET /api/categories - returns all categories with their products
     // GET /api/categories?slug=... returns a list with 0 or 1 categories that match the slug
@@ -131,6 +132,85 @@ public static class CategoryEndpoints
 
       return Results.NoContent();
     });
+    // PATCH /api/categories/{id} - change a category with a JSON Patch document
+    // 200 with the whole updated category, 400 if the patch or the values are invalid, 404 if the category does not exist
+    app.MapPatch("/api/categories/{id:int}", async (int id, JsonPatchDocument<UpdateCategoryDto>? patchDocument, CategoryService categoryService) =>
+    {
+      // An empty or missing body gives no patch document
+      if (patchDocument is null)
+      {
+        Dictionary<string, string[]> bodyErrors = [];
+        bodyErrors["patch"] = ["A JSON Patch document is required."];
+
+        return Results.ValidationProblem(bodyErrors);
+      }
+
+      // The changeable fields of the category, null if it does not exist
+      UpdateCategoryDto? updateCategoryDto = await categoryService.GetCategoryForUpdateAsync(id);
+
+      if (updateCategoryDto is null)
+      {
+        return Results.NotFound();
+      }
+
+      // Collects all validation errors. Key = field name
+      Dictionary<string, string[]> errors = [];
+
+      // Apply the operations to the DTO. A bad operation (e.g. a path that does not exist) is reported to the callback
+      List<string> patchErrors = [];
+
+      patchDocument.ApplyTo(updateCategoryDto, jsonPatchError => patchErrors.Add(jsonPatchError.ErrorMessage));
+
+      if (patchErrors.Count > 0)
+      {
+        errors["patch"] = patchErrors.ToArray();
+
+        return Results.ValidationProblem(errors);
+      }
+
+      // Validate the patched values with the same rules as POST
+      if (string.IsNullOrWhiteSpace(updateCategoryDto.Name))
+      {
+        errors["name"] = ["Name is required."];
+      }
+      else if (updateCategoryDto.Name.Length > 100)
+      {
+        errors["name"] = ["Name can be at most 100 characters."];
+      }
+      else if (SlugHelper.CreateSlug(updateCategoryDto.Name) == "")
+      {
+        errors["name"] = ["Name must contain at least one letter or digit."];
+      }
+
+      if (string.IsNullOrWhiteSpace(updateCategoryDto.Image))
+      {
+        errors["image"] = ["Image is required."];
+      }
+      else if (updateCategoryDto.Image.Length > 200)
+      {
+        errors["image"] = ["Image can be at most 200 characters."];
+      }
+
+      // Any errors: respond 400 with ProblemDetails and the errors
+      if (errors.Count > 0)
+      {
+        return Results.ValidationProblem(errors);
+      }
+
+      CategoryDto? categoryDto = await categoryService.UpdateCategoryAsync(id, updateCategoryDto);
+
+      // null means another category already has the slug the new name gives
+      if (categoryDto is null)
+      {
+        errors["name"] = ["A category with this name already exists."];
+
+        return Results.ValidationProblem(errors);
+      }
+
+      // 200 OK with the whole category, because the slug can change when the name changes
+      return Results.Ok(categoryDto);
+    })
+    .Accepts<JsonPatchDocument<UpdateCategoryDto>>("application/json-patch+json", "application/json");
   }
 }
 

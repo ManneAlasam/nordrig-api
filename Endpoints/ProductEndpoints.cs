@@ -230,4 +230,6 @@ public static class ProductEndpoints
     })
     .Accepts<JsonPatchDocument<UpdateProductDto>>("application/json-patch+json", "application/json");
   }
+
+
 }
