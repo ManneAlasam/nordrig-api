@@ -1,4 +1,5 @@
-﻿using NordRig.Dtos;
+﻿using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
+using NordRig.Dtos;
 using NordRig.Services;
 
 namespace NordRig.Endpoints;
@@ -135,5 +136,98 @@ public static class ProductEndpoints
       // 204 = success, nothing to send back.
       return Results.NoContent();
     });
+
+    // PATCH /api/products/{id} - change a product with a JSON Patch document
+    // 200 with the whole updated product, 400 if the patch or the values are invalid, 404 if the product does not exist
+    app.MapPatch("/api/products/{id:int}", async (int id, JsonPatchDocument<UpdateProductDto>? patchDocument, ProductService productService) =>
+    {
+      // An empty or missing body gives no patch document
+      if (patchDocument is null)
+      {
+        Dictionary<string, string[]> bodyErrors = [];
+        bodyErrors["patch"] = ["A JSON Patch document is required."];
+
+        return Results.ValidationProblem(bodyErrors);
+      }
+
+      // The changeable fields of the product, null if it does not exist
+      UpdateProductDto? updateProductDto = await productService.GetProductForUpdateAsync(id);
+
+      if (updateProductDto is null)
+      {
+        return Results.NotFound();
+      }
+
+      // Collects all validation errors. Key = field name
+      Dictionary<string, string[]> errors = [];
+
+      // Apply the operation to the DTO. A bad operation (e.g. a path that does not exist) is reported to the callback
+      List<string> patchErrors = [];
+
+      patchDocument.ApplyTo(updateProductDto, jsonPatchError => patchErrors.Add(jsonPatchError.ErrorMessage));
+
+      if (patchErrors.Count > 0)
+      {
+        errors["patch"] = patchErrors.ToArray();
+
+        return Results.ValidationProblem(errors);
+      }
+
+      if (string.IsNullOrWhiteSpace(updateProductDto.Name))
+      {
+        errors["name"] = ["Name is required."];
+      }
+      else if (updateProductDto.Name.Length > 100)
+      {
+        errors["name"] = ["Name can be at most 100 characters."];
+      }
+      else if (SlugHelper.CreateSlug(updateProductDto.Name) == "")
+      {
+        errors["name"] = ["Name must contain at least one letter or digit."];
+      }
+
+      if (string.IsNullOrWhiteSpace(updateProductDto.Description))
+      {
+        errors["description"] = ["Description is required."];
+      }
+      else if (updateProductDto.Description.Length > 1000)
+      {
+        errors["description"] = ["Description can be at most 1000 characters."];
+      }
+
+      if (updateProductDto.Price <= 0)
+      {
+        errors["price"] = ["Price must be greater than 0."];
+      }
+
+      if (string.IsNullOrWhiteSpace(updateProductDto.Image))
+      {
+        errors["image"] = ["Image is required."];
+      }
+      else if (updateProductDto.Image.Length > 200)
+      {
+        errors["image"] = ["Image can be at most 200 characters."];
+      }
+
+      // Any errors: respond 400 with the ProblemDetails and the errors
+      if (errors.Count > 0)
+      {
+        return Results.ValidationProblem(errors);
+      }
+
+      ProductDto? productDto = await productService.UpdateProductAsync(id, updateProductDto);
+
+      // null means another product already has the slug the new name gives
+      if (productDto is null)
+      {
+        errors["name"] = ["A product with this name already exists."];
+
+        return Results.ValidationProblem(errors);
+      }
+
+      // 200 OK with the whole product, because the slug can change when the name changes.
+      return Results.Ok(productDto);
+    })
+    .Accepts<JsonPatchDocument<UpdateProductDto>>("application/json-patch+json", "application/json");
   }
 }

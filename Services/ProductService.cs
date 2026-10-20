@@ -146,4 +146,71 @@ public class ProductService(ApplicationDbContext context)
 
     return true;
   }
+
+
+  // Returns the changeable fields of a product for PATCH or null if the product does not exist.
+  public async Task<UpdateProductDto?> GetProductForUpdateAsync(int id)
+  {
+    Product? product = await context.Products.FirstOrDefaultAsync(product => product.Id == id);
+
+    if (product is null)
+    {
+      return null;
+    }
+
+    // Copy only the fields a client is allowed to change (not id, not slug)
+    UpdateProductDto updateProductDto = new UpdateProductDto
+    {
+      Name = product.Name,
+      Description = product.Description,
+      Price = product.Price,
+      Image = product.Image
+    };
+
+    return updateProductDto;
+  }
+
+  // Saves the patched values and returns the updated product as a DTO
+  // Returns null if the product does not exist or if the new name gives a slug another product already has
+  public async Task<ProductDto?> UpdateProductAsync(int id, UpdateProductDto updateProductDto)
+  {
+    // We need the entity itself to change it
+    Product? product = await context.Products.FirstOrDefaultAsync(product => product.Id == id);
+
+    if (product is null)
+    {
+      return null;
+    }
+
+    // The slug follows the name. The values are validated in the endpoint before this runs.
+    string slug = SlugHelper.CreateSlug(updateProductDto.Name!);
+
+    // Another product (not this one) must not already use the slug
+    bool slugTaken = await context.Products.AnyAsync(other => other.UrlSlug == slug && other.Id != id);
+
+    if (slugTaken)
+    {
+      return null;
+    }
+
+    product.Name = updateProductDto.Name!;
+    product.Description = updateProductDto.Description!;
+    product.Price = updateProductDto.Price;
+    product.Image = updateProductDto.Image!;
+    product.UrlSlug = slug;
+
+    // EF notices that the tracked entity changed and writes an UPDATE
+    await context.SaveChangesAsync();
+
+    ProductDto productDto = new ProductDto(
+      product.Id,
+      product.Name,
+      product.Description,
+      product.Price,
+      product.Image,
+      product.UrlSlug);
+
+    return productDto;
+
+  }
 }
