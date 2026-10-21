@@ -140,4 +140,33 @@ public class CartService(ApplicationDbContext context)
 
     return UpdateCartItemResult.Updated;
   }
+
+  // Removes the row of one product from a cart
+  public async Task<RemoveCartItemResult> RemoveCartItemAsync(int cartId, int productId)
+  {
+    // Load the cart with its rows so we can find the right row
+    Cart? cart = await context.Carts
+      .Include(cart => cart.Items)
+      .FirstOrDefaultAsync(cart => cart.Id == cartId);
+
+    if (cart is null)
+    {
+      return RemoveCartItemResult.CartNotFound;
+    }
+
+    // Look for the row of this product in the cart
+    CartItem? cartItem = cart.Items
+      .FirstOrDefault(cartItem => cartItem.ProductId == productId);
+
+    if (cartItem is null)
+    {
+      return RemoveCartItemResult.ItemNotFound;
+    }
+
+    // Remove the row from the CartItems table, the product itself is not touched
+    context.CartItems.Remove(cartItem);
+    await context.SaveChangesAsync();
+
+    return RemoveCartItemResult.Removed;
+  }
 }

@@ -91,5 +91,20 @@ public static class CartEndpoints
 
       return Results.Ok(cartDto);
     });
+
+    // DELETE /api/carts/{id:int}/items/{productId:int} - removes one row from a cart, 204 on success
+    app.MapDelete("/api/carts/{id:int}/items/{productId:int}", async (int id, int productId, CartService cartService) =>
+    {
+      RemoveCartItemResult result = await cartService.RemoveCartItemAsync(id, productId);
+
+      // Cart or row missing: 404
+      if (result == RemoveCartItemResult.CartNotFound || result == RemoveCartItemResult.ItemNotFound)
+      {
+        return Results.NotFound();
+      }
+
+      // Removed: 204 No Content, there is nothing to return
+      return Results.NoContent();
+    });
   }
 }
