@@ -60,4 +60,55 @@ public class CartService(ApplicationDbContext context)
 
     return cartDto;
   }
+
+  // Adds a product to a cart. If the product is already there the quantity is increased
+  public async Task<AddCartItemResult> AddItemToCartAsync(int cartId, AddCartItemDto addCartItemDto)
+  {
+    // Load the cart with its rows so we can see if the product is already in it
+    Cart? cart = await context.Carts
+      .Include(cart => cart.Items)
+      .FirstOrDefaultAsync(cart => cart.Id == cartId);
+
+    if (cart is null)
+    {
+      return AddCartItemResult.CartNotFound;
+    }
+
+    Product? product = await context.Products
+      .FirstOrDefaultAsync(product => product.Id == addCartItemDto.ProductId);
+
+    if (product is null)
+    {
+      return AddCartItemResult.ProductNotFound;
+    }
+
+    // Look for an existing row for this product in the cart
+    CartItem? existingCartItem = cart.Items
+      .FirstOrDefault(cartItem => cartItem.ProductId == addCartItemDto.ProductId);
+
+    if (existingCartItem is null)
+    {
+      CartItem newCartItem = new CartItem
+      {
+        Product = product,
+        Quantity = addCartItemDto.Quantity
+      };
+
+      cart.Items.Add(newCartItem);
+    }
+    else
+    {
+      // The product is already in the cart: the total quantity must stay at 99 or less
+      if (existingCartItem.Quantity + addCartItemDto.Quantity > 99)
+      {
+        return AddCartItemResult.QuantityTooHigh;
+      }
+
+      existingCartItem.Quantity += addCartItemDto.Quantity;
+    }
+
+    await context.SaveChangesAsync();
+
+    return AddCartItemResult.Added;
+  }
 }

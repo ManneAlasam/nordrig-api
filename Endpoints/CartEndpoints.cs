@@ -31,5 +31,39 @@ public static class CartEndpoints
 
       return Results.Ok(cartDto);
     });
+
+    // POST /api/carts/{id:int}/items - adds a product to a cart, increase the quantity if product exist
+    app.MapPost("/api/carts/{id:int}/items", async (int id, AddCartItemDto addCartItemDto, CartService cartService) =>
+    {
+      // The quantity must be between 1 and 99
+      if (addCartItemDto.Quantity < 1 || addCartItemDto.Quantity > 99)
+      {
+        Dictionary<string, string[]> errors = [];
+        errors["quantity"] = ["Quantity must be between 1 and 99."];
+
+        return Results.ValidationProblem(errors);
+      }
+
+      AddCartItemResult result = await cartService.AddItemToCartAsync(id, addCartItemDto);
+
+      // Turn each outcome from the service into the right response
+      if (result == AddCartItemResult.CartNotFound || result == AddCartItemResult.ProductNotFound)
+      {
+        return Results.NotFound();
+      }
+
+      if (result == AddCartItemResult.QuantityTooHigh)
+      {
+        Dictionary<string, string[]> errors = [];
+        errors["quantity"] = ["The total quantity of a product in a cart cannot be more than 99."];
+
+        return Results.ValidationProblem(errors);
+      }
+
+      // Added: return the updated cart
+      CartDto? cartDto = await cartService.GetCartByIdAsync(id);
+
+      return Results.Ok(cartDto);
+    });
   }
 }
