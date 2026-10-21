@@ -65,5 +65,31 @@ public static class CartEndpoints
 
       return Results.Ok(cartDto);
     });
+
+    // PUT /api/carts/{id:int}/items/{productId:int} - sets a new quantity on a row in the cart
+    app.MapPut("/api/carts/{id:int}/items/{productId:int}", async (int id, int productId, UpdateCartItemDto updateCartItemDto, CartService cartService) =>
+    {
+      // The quantity must be between 1 and 99
+      if (updateCartItemDto.Quantity < 1 || updateCartItemDto.Quantity > 99)
+      {
+        Dictionary<string, string[]> errors = [];
+        errors["quantity"] = ["Quantity must be between 1 and 99."];
+
+        return Results.ValidationProblem(errors);
+      }
+
+      UpdateCartItemResult result = await cartService.UpdateCartItemAsync(id, productId, updateCartItemDto);
+
+      // Cart or row missing: 404
+      if (result == UpdateCartItemResult.CartNotFound || result == UpdateCartItemResult.ItemNotFound)
+      {
+        return Results.NotFound();
+      }
+
+      // Updated: return the updated cart
+      CartDto? cartDto = await cartService.GetCartByIdAsync(id);
+
+      return Results.Ok(cartDto);
+    });
   }
 }

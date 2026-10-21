@@ -111,4 +111,33 @@ public class CartService(ApplicationDbContext context)
 
     return AddCartItemResult.Added;
   }
+
+  // Sets a new quantity on a row that is already in the cart
+  public async Task<UpdateCartItemResult> UpdateCartItemAsync(int cartId, int productId, UpdateCartItemDto updateCartItemDto)
+  {
+    // Load the cart with its rows so we can find the right row
+    Cart? cart = await context.Carts
+      .Include(cart => cart.Items)
+      .FirstOrDefaultAsync(cart => cart.Id == cartId);
+
+    if (cart is null)
+    {
+      return UpdateCartItemResult.CartNotFound;
+    }
+
+    // Look for the row of this product in the cart
+    CartItem? cartItem = cart.Items
+      .FirstOrDefault(cartItem => cartItem.ProductId == productId);
+
+    if (cartItem is null)
+    {
+      return UpdateCartItemResult.ItemNotFound;
+    }
+
+    cartItem.Quantity = updateCartItemDto.Quantity;
+
+    await context.SaveChangesAsync();
+
+    return UpdateCartItemResult.Updated;
+  }
 }
