@@ -12,6 +12,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
   // Becomes the Categories table
   public DbSet<Category> Categories => Set<Category>();
 
+  // Becomes the Carts table
+  public DbSet<Cart> Carts => Set<Cart>();
+
+  // Becomes the CartItems table
+  public DbSet<CartItem> CartItems => Set<CartItem>();
+
   // Rules that cannot be written as attributes on the model.
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
@@ -28,6 +34,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     // Two categories can never share the same UrlSlug
     modelBuilder.Entity<Category>()
       .HasIndex(category => category.UrlSlug)
+      .IsUnique();
+
+    // A product can only be in a cart once, a second add increases the quantity of the same row
+    modelBuilder.Entity<CartItem>()
+      .HasIndex(cartItem => new { cartItem.CartId, cartItem.ProductId })
       .IsUnique();
   }
 }
