@@ -5,14 +5,14 @@ using NordRig.Models;
 
 namespace NordRig.Services;
 
-// Contains the logic for products so the endpoints stay thin
+// Innehåller logiken för produkter så att endpointsen förblir tunna
 public class ProductService(ApplicationDbContext context)
 {
-  // Returns one page of products from the database as DTOs
+  // Returnerar en sida med produkter från databasen som DTO:er
   public async Task<List<ProductDto>> GetAllProductsAsync(int page, int pageSize)
   {
-    // OrderBy is needed so the pages always come in the same order
-    // Skip jumps over the products on earlier pages. Take picks the products for this page
+    // OrderBy behövs så att sidorna alltid kommer i samma ordning
+    // Skip hoppar över produkterna på tidigare sidor. Take väljer produkterna för den här sidan
     List<Product> products = await context.Products
       .OrderBy(product => product.Id)
       .Skip((page - 1) * pageSize)
@@ -21,7 +21,7 @@ public class ProductService(ApplicationDbContext context)
 
     List<ProductDto> productDtos = [];
 
-    // Map each entity to a DTO so the entity is never exposed to the client.
+    // Mappa varje entitet till en DTO så att entiteten aldrig exponeras för klienten.
     foreach (Product product in products)
     {
       ProductDto productDto = new ProductDto(
@@ -38,10 +38,10 @@ public class ProductService(ApplicationDbContext context)
     return productDtos;
   }
 
-  // Returns one product by id, or null if it does not exist
+  // Returnerar en produkt med id, eller null om den inte finns
   public async Task<ProductDto?> GetProductByIdAsync(int id)
   {
-    // FirstOrDefaultAsync returns the first match, or null if nothing matches
+    // FirstOrDefaultAsync returnerar första träffen, eller null om inget matchar
     Product? product = await context
       .Products
       .FirstOrDefaultAsync(product => product.Id == id);
@@ -62,10 +62,10 @@ public class ProductService(ApplicationDbContext context)
     return productDto;
   }
 
-  // Returns a list with the product that has the given slug (0 or 1 items)
+  // Returnerar en lista med produkten som har den angivna sluggen (0 eller 1 element)
   public async Task<List<ProductDto>> GetProductsBySlugAsync(string slug)
   {
-    // The slug is unique so the query returns at most one product
+    // Sluggen är unik så frågan returnerar högst en produkt
     List<Product> products = await context.Products
       .Where(product => product.UrlSlug == slug)
       .ToListAsync();
@@ -88,14 +88,14 @@ public class ProductService(ApplicationDbContext context)
     return productDtos;
   }
 
-  // Creates a product and returns as a DTO
-  // Returns null if a product with the same slug already exists
+  // Skapar en produkt och returnerar den som DTO
+  // Returnerar null om en produkt med samma slug redan finns
   public async Task<ProductDto?> CreateProductAsync(CreateProductDto createProductDto)
   {
-    // Generate the slug from the name. Name is validated in the endpoint before this runs.
+    // Generera sluggen från namnet. Namnet valideras i endpointen innan detta körs.
     string slug = SlugHelper.CreateSlug(createProductDto.Name!);
 
-    // The slug must be unique. Check if one already exists
+    // Sluggen måste vara unik. Kontrollera om det redan finns en
     bool slugExists = await context.Products.AnyAsync(product => product.UrlSlug == slug);
 
     if (slugExists)
@@ -112,11 +112,11 @@ public class ProductService(ApplicationDbContext context)
       UrlSlug = slug
     };
 
-    // Add the new product and save it to the database
+    // Lägg till den nya produkten och spara den i databasen
     context.Products.Add(product);
     await context.SaveChangesAsync();
 
-    // The Database has now created the id and can be returned.
+    // Databasen har nu skapat id:t och det kan returneras.
     ProductDto productDto = new ProductDto(
       product.Id,
       product.Name,
@@ -128,19 +128,19 @@ public class ProductService(ApplicationDbContext context)
     return productDto;
   }
 
-  // Deletes a product by id, returns false if it does not exist
+  // Raderar en produkt med id, returnerar false om den inte finns
   public async Task<bool> DeleteProductAsync(int id)
   {
-    // Look up the product entity (we need the entity itself not the DTO)
+    // Slå upp produkt-entiteten (vi behöver själva entiteten, inte DTO:n)
     Product? product = await context.Products.FirstOrDefaultAsync(p => p.Id == id);
 
-    // Nothing to delete
+    // Inget att radera
     if (product is null)
     {
       return false;
     }
 
-    // Mark the entity for removal and write it to the database
+    // Markera entiteten för borttagning och skriv det till databasen
     context.Products.Remove(product);
     await context.SaveChangesAsync();
 
@@ -148,7 +148,7 @@ public class ProductService(ApplicationDbContext context)
   }
 
 
-  // Returns the changeable fields of a product for PATCH or null if the product does not exist.
+  // Returnerar produktens ändringsbara fält för PATCH, eller null om produkten inte finns.
   public async Task<UpdateProductDto?> GetProductForUpdateAsync(int id)
   {
     Product? product = await context.Products.FirstOrDefaultAsync(product => product.Id == id);
@@ -158,7 +158,7 @@ public class ProductService(ApplicationDbContext context)
       return null;
     }
 
-    // Copy only the fields a client is allowed to change (not id, not slug)
+    // Kopiera bara de fält som en klient får ändra (inte id, inte slug)
     UpdateProductDto updateProductDto = new UpdateProductDto
     {
       Name = product.Name,
@@ -170,11 +170,11 @@ public class ProductService(ApplicationDbContext context)
     return updateProductDto;
   }
 
-  // Saves the patched values and returns the updated product as a DTO
-  // Returns null if the product does not exist or if the new name gives a slug another product already has
+  // Sparar de patchade värdena och returnerar den uppdaterade produkten som DTO
+  // Returnerar null om produkten inte finns eller om det nya namnet ger en slug som en annan produkt redan har
   public async Task<ProductDto?> UpdateProductAsync(int id, UpdateProductDto updateProductDto)
   {
-    // We need the entity itself to change it
+    // Vi behöver själva entiteten för att ändra den
     Product? product = await context.Products.FirstOrDefaultAsync(product => product.Id == id);
 
     if (product is null)
@@ -182,10 +182,10 @@ public class ProductService(ApplicationDbContext context)
       return null;
     }
 
-    // The slug follows the name. The values are validated in the endpoint before this runs.
+    // Sluggen följer namnet. Värdena valideras i endpointen innan detta körs.
     string slug = SlugHelper.CreateSlug(updateProductDto.Name!);
 
-    // Another product (not this one) must not already use the slug
+    // En annan produkt (inte den här) får inte redan använda sluggen
     bool slugTaken = await context.Products.AnyAsync(other => other.UrlSlug == slug && other.Id != id);
 
     if (slugTaken)
@@ -199,7 +199,7 @@ public class ProductService(ApplicationDbContext context)
     product.Image = updateProductDto.Image!;
     product.UrlSlug = slug;
 
-    // EF notices that the tracked entity changed and writes an UPDATE
+    // EF märker att den spårade entiteten ändrats och skriver en UPDATE
     await context.SaveChangesAsync();
 
     ProductDto productDto = new ProductDto(

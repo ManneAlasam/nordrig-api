@@ -2,21 +2,21 @@
 
 namespace NordRig.Services;
 
-// Creates URL-friendly slugs e.g. "Crucial M2 Hårddisk" becomes "crucial-m2-harddisk"
+// Skapar URL-vänliga slugs, t.ex. "Crucial M2 Hårddisk" blir "crucial-m2-harddisk"
 public static class SlugHelper
 {
   public static string CreateSlug(string name)
   {
-    // Lowecase and remove spaces at the start and end
+    // Gemener och ta bort mellanslag i början och slutet
     string slug = name.Trim().ToLower();
 
-    // Swedish letters become plain letters
+    // Svenska bokstäver blir vanliga bokstäver
     slug = slug.Replace("å", "a").Replace("ä", "a").Replace("ö", "o");
 
-    // Remove everything except letters, digits, spaces and hyphens
+    // Ta bort allt utom bokstäver, siffror, mellanslag och bindestreck
     slug = Regex.Replace(slug, "[^a-z0-9 -]", "");
 
-    // Spaces becomes hyphens
+    // Mellanslag blir bindestreck
     slug = slug.Replace(" ", "-");
 
     return slug;

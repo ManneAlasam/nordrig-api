@@ -5,11 +5,11 @@ using NordRig.Models;
 
 namespace NordRig.Services;
 
-// Contains the logic for carts so the endpoint stay thin
+// Innehåller logiken för varukorgar så att endpointen förblir tunn
 public class CartService(ApplicationDbContext context)
 {
 
-  // Creates an empty cart and returns it as DTO
+  // Skapar en tom varukorg och returnerar den som DTO
   public async Task<CartDto> CreateCartAsync()
   {
     Cart cart = new Cart();
@@ -17,13 +17,13 @@ public class CartService(ApplicationDbContext context)
     context.Carts.Add(cart);
     await context.SaveChangesAsync();
 
-    // A new cart has no rows yet so the total is 0
+    // En ny varukorg har inga rader än, så totalen är 0
     CartDto cartDto = new CartDto(cart.Id, [], 0);
 
     return cartDto;
   }
 
-  // Include loads the rows ThenInclude loads the product of each row.
+  // Include laddar raderna, ThenInclude laddar produkten för varje rad.
   public async Task<CartDto?> GetCartByIdAsync(int id)
   {
     Cart? cart = await context.Carts
@@ -39,7 +39,7 @@ public class CartService(ApplicationDbContext context)
     List<CartItemDto> cartItemDtos = [];
     decimal totalPrice = 0;
 
-    // Map each row to a DTO and add upp the total price
+    // Mappa varje rad till en DTO och räkna ihop totalpriset
     foreach (CartItem cartItem in cart.Items)
     {
       decimal lineTotal = cartItem.Product.Price * cartItem.Quantity;
@@ -61,10 +61,10 @@ public class CartService(ApplicationDbContext context)
     return cartDto;
   }
 
-  // Adds a product to a cart. If the product is already there the quantity is increased
+  // Lägger till en produkt i en varukorg. Finns produkten redan ökas antalet
   public async Task<AddCartItemResult> AddItemToCartAsync(int cartId, AddCartItemDto addCartItemDto)
   {
-    // Load the cart with its rows so we can see if the product is already in it
+    // Ladda varukorgen med dess rader så vi kan se om produkten redan finns i den
     Cart? cart = await context.Carts
       .Include(cart => cart.Items)
       .FirstOrDefaultAsync(cart => cart.Id == cartId);
@@ -82,7 +82,7 @@ public class CartService(ApplicationDbContext context)
       return AddCartItemResult.ProductNotFound;
     }
 
-    // Look for an existing row for this product in the cart
+    // Leta efter en befintlig rad för den här produkten i varukorgen
     CartItem? existingCartItem = cart.Items
       .FirstOrDefault(cartItem => cartItem.ProductId == addCartItemDto.ProductId);
 
@@ -98,7 +98,7 @@ public class CartService(ApplicationDbContext context)
     }
     else
     {
-      // The product is already in the cart: the total quantity must stay at 99 or less
+      // Produkten finns redan i varukorgen: det totala antalet måste vara högst 99
       if (existingCartItem.Quantity + addCartItemDto.Quantity > 99)
       {
         return AddCartItemResult.QuantityTooHigh;
@@ -112,10 +112,10 @@ public class CartService(ApplicationDbContext context)
     return AddCartItemResult.Added;
   }
 
-  // Sets a new quantity on a row that is already in the cart
+  // Sätter ett nytt antal på en rad som redan finns i varukorgen
   public async Task<UpdateCartItemResult> UpdateCartItemAsync(int cartId, int productId, UpdateCartItemDto updateCartItemDto)
   {
-    // Load the cart with its rows so we can find the right row
+    // Ladda varukorgen med dess rader så vi kan hitta rätt rad
     Cart? cart = await context.Carts
       .Include(cart => cart.Items)
       .FirstOrDefaultAsync(cart => cart.Id == cartId);
@@ -125,7 +125,7 @@ public class CartService(ApplicationDbContext context)
       return UpdateCartItemResult.CartNotFound;
     }
 
-    // Look for the row of this product in the cart
+    // Leta efter produktens rad i varukorgen
     CartItem? cartItem = cart.Items
       .FirstOrDefault(cartItem => cartItem.ProductId == productId);
 
@@ -141,10 +141,10 @@ public class CartService(ApplicationDbContext context)
     return UpdateCartItemResult.Updated;
   }
 
-  // Removes the row of one product from a cart
+  // Tar bort en produkts rad från en varukorg
   public async Task<RemoveCartItemResult> RemoveCartItemAsync(int cartId, int productId)
   {
-    // Load the cart with its rows so we can find the right row
+    // Ladda varukorgen med dess rader så vi kan hitta rätt rad
     Cart? cart = await context.Carts
       .Include(cart => cart.Items)
       .FirstOrDefaultAsync(cart => cart.Id == cartId);
@@ -154,7 +154,7 @@ public class CartService(ApplicationDbContext context)
       return RemoveCartItemResult.CartNotFound;
     }
 
-    // Look for the row of this product in the cart
+    // Leta efter produktens rad i varukorgen
     CartItem? cartItem = cart.Items
       .FirstOrDefault(cartItem => cartItem.ProductId == productId);
 
@@ -163,14 +163,14 @@ public class CartService(ApplicationDbContext context)
       return RemoveCartItemResult.ItemNotFound;
     }
 
-    // Remove the row from the CartItems table, the product itself is not touched
+    // Ta bort raden från tabellen CartItems, själva produkten påverkas inte
     context.CartItems.Remove(cartItem);
     await context.SaveChangesAsync();
 
     return RemoveCartItemResult.Removed;
   }
 
-  // Deletes a whole cart, returns false if the cart does not exist
+  // Raderar en hel varukorg, returnerar false om varukorgen inte finns
   public async Task<bool> DeleteCartAsync(int id)
   {
     Cart? cart = await context.Carts.FirstOrDefaultAsync(cart => cart.Id == id);
@@ -180,7 +180,7 @@ public class CartService(ApplicationDbContext context)
       return false;
     }
 
-    // The rows of the cart are deleted automatically (cascade delete)
+    // Varukorgens rader raderas automatiskt (cascade delete)
     context.Carts.Remove(cart);
     await context.SaveChangesAsync();
 

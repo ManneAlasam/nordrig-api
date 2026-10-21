@@ -4,17 +4,17 @@ using NordRig.Services;
 
 namespace NordRig.Endpoints;
 
-// Groups all product routes so Program.cs stays small
+// Samlar alla produktrutter så att Program.cs förblir liten
 public static class ProductEndpoints
 {
-  // Extension method that registers the product routes on the app
+  // Extension method som registrerar produktrutterna på appen
   public static void MapProductEndpoints(this WebApplication app)
   {
-    // GET /api/products?page=1&pageSize=10 returns one page of products
-    // GET /api/products?slug=... returns a list with 0 or 1 products that match the slug.
+    // GET /api/products?page=1&pageSize=10 returnerar en sida med produkter
+    // GET /api/products?slug=... returnerar en lista med 0 eller 1 produkter som matchar sluggen.
     app.MapGet("/api/products", async (string? slug, ProductService productService, int page = 1, int pageSize = 10) =>
     {
-      // A slug in the query string: always 200 OK, the list is empty if no product has that slug.
+      // En slug i query string: alltid 200 OK, listan är tom om ingen produkt har den sluggen.
       if (!string.IsNullOrWhiteSpace(slug))
       {
         List<ProductDto> productDtos = await productService.GetProductsBySlugAsync(slug);
@@ -22,7 +22,7 @@ public static class ProductEndpoints
         return Results.Ok(productDtos);
       }
 
-      // Collects validation errors for the paging values. Key = parameter name.
+      // Samlar valideringsfel för pagineringsvärdena. Nyckel = parameternamn.
       Dictionary<string, string[]> errors = [];
 
       if (page < 1)
@@ -35,7 +35,7 @@ public static class ProductEndpoints
         errors["pageSize"] = ["PageSize must be between 1 and 100."];
       }
 
-      // Any errors: respond 400 with ProblemDetails and the errors
+      // Om det finns fel: svara 400 med ProblemDetails och felen
       if (errors.Count > 0)
       {
         return Results.ValidationProblem(errors);
@@ -46,7 +46,7 @@ public static class ProductEndpoints
       return Results.Ok(allProductDtos);
     });
 
-    // GET /api/products/{id} returns one product, or 404 if it does not exist
+    // GET /api/products/{id} returnerar en produkt, eller 404 om den inte finns
     app.MapGet("/api/products/{id:int}", async (int id, ProductService productService) =>
     {
       ProductDto? productDto = await productService.GetProductByIdAsync(id);
@@ -59,11 +59,11 @@ public static class ProductEndpoints
       return Results.Ok(productDto);
     });
 
-    // POST /api/products creates a product.
-    // 201 Created with the new product, or 400 with validation errors.
+    // POST /api/products skapar en produkt.
+    // 201 Created med den nya produkten, eller 400 med valideringsfel.
     app.MapPost("/api/products", async (CreateProductDto createProductDto, ProductService productService) =>
     {
-      // Collects all validation errors. Key = field name
+      // Samlar alla valideringsfel. Nyckel = fältnamn
       Dictionary<string, string[]> errors = [];
 
       if (string.IsNullOrWhiteSpace(createProductDto.Name))
@@ -102,7 +102,7 @@ public static class ProductEndpoints
         errors["image"] = ["Image can be at most 200 characters."];
       }
 
-      // Any errors so far: respond 400 with ProblemDetails and the errors
+      // Om det finns fel hittills: svara 400 med ProblemDetails och felen
       if (errors.Count > 0)
       {
         return Results.ValidationProblem(errors);
@@ -110,7 +110,7 @@ public static class ProductEndpoints
 
       ProductDto? productDto = await productService.CreateProductAsync(createProductDto);
 
-      // null means a product with the same slug already exists
+      // null betyder att en produkt med samma slug redan finns
       if (productDto == null)
       {
         errors["name"] = ["A product with this name already exists."];
@@ -118,14 +118,14 @@ public static class ProductEndpoints
         return Results.ValidationProblem(errors);
       }
 
-      // 201 Created, with the address of the new product in the location header
+      // 201 Created, med adressen till den nya produkten i location-headern
       return Results.Created($"/api/products/{productDto.Id}", productDto);
     });
 
-    // DELETE /api/products/{id} - remove a product, 204 if deleted, 404 if it does not exist.
+    // DELETE /api/products/{id} - ta bort en produkt, 204 om den raderades, 404 om den inte finns.
     app.MapDelete("/api/products/{id:int}", async (int id, ProductService productService) =>
     {
-      // Ask the service to delete, it returns false when the id does not exist
+      // Be servicen radera, den returnerar false när id:t inte finns
       bool deleted = await productService.DeleteProductAsync(id);
 
       if (!deleted)
@@ -133,15 +133,15 @@ public static class ProductEndpoints
         return Results.NotFound();
       }
 
-      // 204 = success, nothing to send back.
+      // 204 = lyckades, inget att skicka tillbaka.
       return Results.NoContent();
     });
 
-    // PATCH /api/products/{id} - change a product with a JSON Patch document
-    // 200 with the whole updated product, 400 if the patch or the values are invalid, 404 if the product does not exist
+    // PATCH /api/products/{id} - ändra en produkt med ett JSON Patch-dokument
+    // 200 med hela den uppdaterade produkten, 400 om patchen eller värdena är ogiltiga, 404 om produkten inte finns
     app.MapPatch("/api/products/{id:int}", async (int id, JsonPatchDocument<UpdateProductDto>? patchDocument, ProductService productService) =>
     {
-      // An empty or missing body gives no patch document
+      // En tom eller saknad body ger inget patch-dokument
       if (patchDocument is null)
       {
         Dictionary<string, string[]> bodyErrors = [];
@@ -150,7 +150,7 @@ public static class ProductEndpoints
         return Results.ValidationProblem(bodyErrors);
       }
 
-      // The changeable fields of the product, null if it does not exist
+      // Produktens ändringsbara fält, null om den inte finns
       UpdateProductDto? updateProductDto = await productService.GetProductForUpdateAsync(id);
 
       if (updateProductDto is null)
@@ -158,10 +158,10 @@ public static class ProductEndpoints
         return Results.NotFound();
       }
 
-      // Collects all validation errors. Key = field name
+      // Samlar alla valideringsfel. Nyckel = fältnamn
       Dictionary<string, string[]> errors = [];
 
-      // Apply the operation to the DTO. A bad operation (e.g. a path that does not exist) is reported to the callback
+      // Applicera operationen på DTO:n. En felaktig operation (t.ex. en path som inte finns) rapporteras till callbacken
       List<string> patchErrors = [];
 
       patchDocument.ApplyTo(updateProductDto, jsonPatchError => patchErrors.Add(jsonPatchError.ErrorMessage));
@@ -209,7 +209,7 @@ public static class ProductEndpoints
         errors["image"] = ["Image can be at most 200 characters."];
       }
 
-      // Any errors: respond 400 with the ProblemDetails and the errors
+      // Om det finns fel: svara 400 med ProblemDetails och felen
       if (errors.Count > 0)
       {
         return Results.ValidationProblem(errors);
@@ -217,7 +217,7 @@ public static class ProductEndpoints
 
       ProductDto? productDto = await productService.UpdateProductAsync(id, updateProductDto);
 
-      // null means another product already has the slug the new name gives
+      // null betyder att en annan produkt redan har den slug som det nya namnet ger
       if (productDto is null)
       {
         errors["name"] = ["A product with this name already exists."];
@@ -225,7 +225,7 @@ public static class ProductEndpoints
         return Results.ValidationProblem(errors);
       }
 
-      // 200 OK with the whole product, because the slug can change when the name changes.
+      // 200 OK med hela produkten, eftersom sluggen kan ändras när namnet ändras.
       return Results.Ok(productDto);
     })
     .Accepts<JsonPatchDocument<UpdateProductDto>>("application/json-patch+json", "application/json");

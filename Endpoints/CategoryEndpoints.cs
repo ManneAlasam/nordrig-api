@@ -4,17 +4,17 @@ using NordRig.Services;
 
 namespace NordRig.Endpoints;
 
-// Holds all category routes
+// Innehåller alla kategorirutter
 public static class CategoryEndpoints
 {
-  // Extension method so Program.cs can call app.MapCategoryEndpoints()
+  // Extension method så att Program.cs kan anropa app.MapCategoryEndpoints()
   public static void MapCategoryEndpoints(this WebApplication app)
   {
-    // GET /api/categories - returns all categories with their products
-    // GET /api/categories?slug=... returns a list with 0 or 1 categories that match the slug
+    // GET /api/categories - returnerar alla kategorier med deras produkter
+    // GET /api/categories?slug=... returnerar en lista med 0 eller 1 kategorier som matchar sluggen
     app.MapGet("/api/categories", async (string? slug, CategoryService categoryService) =>
     {
-      // No slug in the query string: return all categories
+      // Ingen slug i query string: returnera alla kategorier
       if (string.IsNullOrWhiteSpace(slug))
       {
         List<CategoryDto> allCategoryDtos = await categoryService.GetAllCategoriesAsync();
@@ -22,16 +22,16 @@ public static class CategoryEndpoints
         return Results.Ok(allCategoryDtos);
       }
 
-      // Always 200 OK. The list is empty if no category has a slug
+      // Alltid 200 OK. Listan är tom om ingen kategori har sluggen
       List<CategoryDto> categoryDtos = await categoryService.GetCategoriesBySlugAsync(slug);
 
       return Results.Ok(categoryDtos);
     });
 
-    // GET /api/categories/{id:int} - returns one category, 404 if the id does not exist
+    // GET /api/categories/{id:int} - returnerar en kategori, 404 om id:t inte finns
     app.MapGet("/api/categories/{id:int}", async (int id, CategoryService categoryService) =>
     {
-      // THe service returns null when the category does not exist
+      // Servicen returnerar null när kategorin inte finns
       CategoryDto? categoryDto = await categoryService.GetCategoryByIdAsync(id);
 
       if (categoryDto is null)
@@ -42,10 +42,10 @@ public static class CategoryEndpoints
       return Results.Ok(categoryDto);
     });
 
-    // POST /api/categories - create a category, 201 if created, 400 if validation fails.
+    // POST /api/categories - skapa en kategori, 201 om den skapades, 400 om valideringen misslyckas.
     app.MapPost("/api/categories", async (CreateCategoryDto createCategoryDto, CategoryService categoryService) =>
     {
-      // Collects  all validation errors. Key = field name
+      // Samlar alla valideringsfel. Nyckel = fältnamn
       Dictionary<string, string[]> errors = [];
 
       if (string.IsNullOrWhiteSpace(createCategoryDto.Name))
@@ -70,7 +70,7 @@ public static class CategoryEndpoints
         errors["image"] = ["Image can be at most 200 characters."];
       }
 
-      // Any errors so far: respond 400 with ProblemDetails and the errors
+      // Om det finns fel hittills: svara 400 med ProblemDetails och felen
       if (errors.Count > 0)
       {
         return Results.ValidationProblem(errors);
@@ -78,7 +78,7 @@ public static class CategoryEndpoints
 
       CategoryDto? categoryDto = await categoryService.CreateCategoryAsync(createCategoryDto);
 
-      // null means a category  with the same slug already exists
+      // null betyder att en kategori med samma slug redan finns
       if (categoryDto is null)
       {
         errors["name"] = ["A category with this name already exists."];
@@ -86,14 +86,14 @@ public static class CategoryEndpoints
         return Results.ValidationProblem(errors);
       }
 
-      // 201 Created, with the address of the new category in the location header
+      // 201 Created, med adressen till den nya kategorin i location-headern
       return Results.Created($"/api/categories/{categoryDto.Id}", categoryDto);
     });
 
-    // DELETE /api/categories/{id} - remove a category, 204 if deleted, 404 if it does not exist.
+    // DELETE /api/categories/{id} - ta bort en kategori, 204 om den raderades, 404 om den inte finns.
     app.MapDelete("/api/categories/{id:int}", async (int id, CategoryService categoryService) =>
     {
-      // Ask the service to delete, it returns false when the id does not exist
+      // Be servicen radera, den returnerar false när id:t inte finns
       bool deleted = await categoryService.DeleteCategoryAsync(id);
 
       if (!deleted)
@@ -101,12 +101,12 @@ public static class CategoryEndpoints
         return Results.NotFound();
       }
 
-      // 204 = success, nothing to send back.
+      // 204 = lyckades, inget att skicka tillbaka.
       return Results.NoContent();
     });
 
-    // POST /api/categories/{categoryId:int}/products/{productId:int} - add product to a category
-    // 204 if added, 404 if the category or the product does not exist
+    // POST /api/categories/{categoryId:int}/products/{productId:int} - lägg till en produkt i en kategori
+    // 204 om den lades till, 404 om kategorin eller produkten inte finns
     app.MapPost("/api/categories/{categoryId:int}/products/{productId:int}", async (int categoryId, int productId, CategoryService categoryService) =>
     {
       bool added = await categoryService.AddProductToCategoryAsync(categoryId, productId);
@@ -119,8 +119,8 @@ public static class CategoryEndpoints
       return Results.NoContent();
     });
 
-    // DELETE /api/categories/{categoryId:int}/products/{productId:int} - remove a product from category
-    // 204 if removed, 404 if the category or the product does not exist or they are not connected
+    // DELETE /api/categories/{categoryId:int}/products/{productId:int} - ta bort en produkt från en kategori
+    // 204 om den togs bort, 404 om kategorin eller produkten inte finns eller om de inte är kopplade
     app.MapDelete("/api/categories/{categoryId:int}/products/{productId:int}", async (int categoryId, int productId, CategoryService categoryService) =>
     {
       bool removed = await categoryService.RemoveProductFromCategoryAsync(categoryId, productId);
@@ -132,11 +132,11 @@ public static class CategoryEndpoints
 
       return Results.NoContent();
     });
-    // PATCH /api/categories/{id} - change a category with a JSON Patch document
-    // 200 with the whole updated category, 400 if the patch or the values are invalid, 404 if the category does not exist
+    // PATCH /api/categories/{id} - ändra en kategori med ett JSON Patch-dokument
+    // 200 med hela den uppdaterade kategorin, 400 om patchen eller värdena är ogiltiga, 404 om kategorin inte finns
     app.MapPatch("/api/categories/{id:int}", async (int id, JsonPatchDocument<UpdateCategoryDto>? patchDocument, CategoryService categoryService) =>
     {
-      // An empty or missing body gives no patch document
+      // En tom eller saknad body ger inget patch-dokument
       if (patchDocument is null)
       {
         Dictionary<string, string[]> bodyErrors = [];
@@ -145,7 +145,7 @@ public static class CategoryEndpoints
         return Results.ValidationProblem(bodyErrors);
       }
 
-      // The changeable fields of the category, null if it does not exist
+      // Kategorins ändringsbara fält, null om den inte finns
       UpdateCategoryDto? updateCategoryDto = await categoryService.GetCategoryForUpdateAsync(id);
 
       if (updateCategoryDto is null)
@@ -153,10 +153,10 @@ public static class CategoryEndpoints
         return Results.NotFound();
       }
 
-      // Collects all validation errors. Key = field name
+      // Samlar alla valideringsfel. Nyckel = fältnamn
       Dictionary<string, string[]> errors = [];
 
-      // Apply the operations to the DTO. A bad operation (e.g. a path that does not exist) is reported to the callback
+      // Applicera operationerna på DTO:n. En felaktig operation (t.ex. en path som inte finns) rapporteras till callbacken
       List<string> patchErrors = [];
 
       patchDocument.ApplyTo(updateCategoryDto, jsonPatchError => patchErrors.Add(jsonPatchError.ErrorMessage));
@@ -168,7 +168,7 @@ public static class CategoryEndpoints
         return Results.ValidationProblem(errors);
       }
 
-      // Validate the patched values with the same rules as POST
+      // Validera de patchade värdena med samma regler som POST
       if (string.IsNullOrWhiteSpace(updateCategoryDto.Name))
       {
         errors["name"] = ["Name is required."];
@@ -191,7 +191,7 @@ public static class CategoryEndpoints
         errors["image"] = ["Image can be at most 200 characters."];
       }
 
-      // Any errors: respond 400 with ProblemDetails and the errors
+      // Om det finns fel: svara 400 med ProblemDetails och felen
       if (errors.Count > 0)
       {
         return Results.ValidationProblem(errors);
@@ -199,7 +199,7 @@ public static class CategoryEndpoints
 
       CategoryDto? categoryDto = await categoryService.UpdateCategoryAsync(id, updateCategoryDto);
 
-      // null means another category already has the slug the new name gives
+      // null betyder att en annan kategori redan har den slug som det nya namnet ger
       if (categoryDto is null)
       {
         errors["name"] = ["A category with this name already exists."];
@@ -207,7 +207,7 @@ public static class CategoryEndpoints
         return Results.ValidationProblem(errors);
       }
 
-      // 200 OK with the whole category, because the slug can change when the name changes
+      // 200 OK med hela kategorin, eftersom sluggen kan ändras när namnet ändras
       return Results.Ok(categoryDto);
     })
     .Accepts<JsonPatchDocument<UpdateCategoryDto>>("application/json-patch+json", "application/json");

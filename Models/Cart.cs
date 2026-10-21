@@ -1,10 +1,10 @@
 ﻿namespace NordRig.Models;
 
-// Cart entity, maps to the Carts table
+// Varukorgsentitet, mappas till tabellen Carts
 public class Cart
 {
   public int Id { get; set; }
 
-  // One cart has many rows, one row per product (One-to-many)
+  // En varukorg har många rader, en rad per produkt (en-till-många)
   public List<CartItem> Items { get; set; } = [];
 }

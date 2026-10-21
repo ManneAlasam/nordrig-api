@@ -6,33 +6,33 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container
+// Lägg till tjänster i containern
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
   options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Register the service so it can be injected into the endpoints
+// Registrera tjänsten så att den kan injiceras i endpointsen
 builder.Services.AddScoped<ProductService>();
 
-// Register the service so it can be injected into the endpoints
+// Registrera tjänsten så att den kan injiceras i endpointsen
 builder.Services.AddScoped<CategoryService>();
 
 builder.Services.AddScoped<CartService>();
 
-// Generate an OpenAPI description of all endpoints
+// Skapa en OpenAPI-beskrivning av alla endpoints
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// Register all product routes
+// Registrera alla produktrutter
 app.MapProductEndpoints();
 
-// Register all category routes
+// Registrera alla kategorirutter
 app.MapCategoryEndpoints();
 
-// Register all cart routes
+// Registrera alla varukorgsrutter
 app.MapCartEndpoints();
 
-// Serve the OpenAPI description (/openapi/v1.json) and the Scalar UI (/scalar)
+// Servera OpenAPI-beskrivningen (/openapi/v1.json) och Scalar-gränssnittet (/scalar)
 app.MapOpenApi();
 app.MapScalarApiReference();
 

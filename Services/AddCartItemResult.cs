@@ -1,6 +1,6 @@
 ﻿namespace NordRig.Services;
 
-// The possible outcomes when adding a product to cart
+// De möjliga utfallen när en produkt läggs i varukorgen
 public enum AddCartItemResult
 {
   Added,

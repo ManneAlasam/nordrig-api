@@ -1,4 +1,4 @@
 ﻿namespace NordRig.Dtos;
 
-// One row in a cart as the client sees it. LineTotal = Price * Quantity
+// En rad i en varukorg så som klienten ser den. LineTotal = Price * Quantity
 public record CartItemDto(int ProductId, string Name, decimal Price, int Quantity, decimal LineTotal);

@@ -3,40 +3,40 @@ using NordRig.Models;
 
 namespace NordRig.Data;
 
-// The connection between our C# classes and the database
+// Kopplingen mellan våra C#-klasser och databasen
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
 {
-  // Becomes the Products table
+  // Blir tabellen Products
   public DbSet<Product> Products => Set<Product>();
 
-  // Becomes the Categories table
+  // Blir tabellen Categories
   public DbSet<Category> Categories => Set<Category>();
 
-  // Becomes the Carts table
+  // Blir tabellen Carts
   public DbSet<Cart> Carts => Set<Cart>();
 
-  // Becomes the CartItems table
+  // Blir tabellen CartItems
   public DbSet<CartItem> CartItems => Set<CartItem>();
 
-  // Rules that cannot be written as attributes on the model.
+  // Regler som inte kan skrivas som attribut på modellen.
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
-    // Store prices with 2 decimals, e.g. 1299.99
+    // Lagra priser med 2 decimaler, t.ex. 1299.99
     modelBuilder.Entity<Product>()
       .Property(product => product.Price)
       .HasPrecision(18, 2);
 
-    // Two prodcuts can never share the same UrlSlug
+    // Två produkter kan aldrig dela samma UrlSlug
     modelBuilder.Entity<Product>()
       .HasIndex(product => product.UrlSlug)
       .IsUnique();
 
-    // Two categories can never share the same UrlSlug
+    // Två kategorier kan aldrig dela samma UrlSlug
     modelBuilder.Entity<Category>()
       .HasIndex(category => category.UrlSlug)
       .IsUnique();
 
-    // A product can only be in a cart once, a second add increases the quantity of the same row
+    // En produkt kan bara finnas en gång i en varukorg, ett andra tillägg ökar antalet på samma rad
     modelBuilder.Entity<CartItem>()
       .HasIndex(cartItem => new { cartItem.CartId, cartItem.ProductId })
       .IsUnique();

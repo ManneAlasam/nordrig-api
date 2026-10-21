@@ -2,10 +2,10 @@
 
 namespace NordRig.Models;
 
-// Entity that maps to the Products table in the database
+// Entitet som mappas till tabellen Products i databasen
 public class Product
 {
-  // Primary key, the database generates it automatically
+  // Primärnyckel, databasen genererar den automatiskt
   public int Id { get; set; }
 
   [MaxLength(100)]
@@ -14,17 +14,17 @@ public class Product
   [MaxLength(1000)]
   public required string Description { get; set; }
 
-  // decimal is used for money because it calculates exactly
+  // decimal används för pengar eftersom det räknar exakt
   public decimal Price { get; set; }
 
   [MaxLength(200)]
   public required string Image { get; set; }
 
-  // Generated in the backend, e.g. "Crucial P310 SSD 1TB" becomes "crucial-p310-ssd-1tb"
+  // Genereras i backend, t.ex. "Crucial P310 SSD 1TB" blir "crucial-p310-ssd-1tb"
   [MaxLength(120)]
   public required string UrlSlug { get; set; }
 
-  // Many-to-many: one product can be in many categories
+  // Många-till-många: en produkt kan ligga i många kategorier
   public List<Category> Categories { get; set; } = [];
 }
 

@@ -1,14 +1,14 @@
 ﻿namespace NordRig.Models;
 
-// One row in a cart: a product and how many of it, maps to the CartItems table
+// En rad i en varukorg: en produkt och hur många av den, mappas till tabellen CartItems
 public class CartItem
 {
   public int Id { get; set; }
 
-  // Foreign key to the cart this row belongs to
+  // Främmande nyckel till varukorgen som den här raden tillhör
   public int CartId { get; set; }
 
-  // Foregn key to the product and the producct itself so we can read its name and price
+  // Främmande nyckel till produkten samt själva produkten så att vi kan läsa dess namn och pris
   public int ProductId { get; set; }
   public required Product Product { get; set; }
   public int Quantity { get; set; }

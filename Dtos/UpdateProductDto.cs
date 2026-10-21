@@ -1,8 +1,8 @@
 ﻿namespace NordRig.Dtos;
 
-// The fields of a product that can be changed with PATCH. Not the id, and not the slug (it follows the name).
-// It is a class with get/set (not a record) so JSON Patch can change the values.
-// No "required" here: a missing or null value should give our own validation error
+// De fält på en produkt som kan ändras med PATCH. Inte id och inte slug (den följer namnet).
+// Det är en class med get/set (inte en record) så att JSON Patch kan ändra värdena.
+// Inget "required" här: ett saknat eller null-värde ska ge vårt eget valideringsfel
 public class UpdateProductDto
 {
   public string? Name { get; set; }

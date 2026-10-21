@@ -1,4 +1,4 @@
 ﻿namespace NordRig.Dtos;
 
-// The body of POST /api/carts/{id}/items: which product and how many
+// Body för POST /api/carts/{id}/items: vilken produkt och hur många
 public record AddCartItemDto(int ProductId, int Quantity);

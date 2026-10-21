@@ -1,6 +1,6 @@
 ﻿namespace NordRig.Services;
 
-// The possible outcomes when removing a row from a cart
+// De möjliga utfallen när en rad tas bort från en varukorg
 public enum RemoveCartItemResult
 {
   Removed,

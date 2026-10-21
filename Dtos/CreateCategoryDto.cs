@@ -1,8 +1,8 @@
 ﻿namespace NordRig.Dtos;
 
-// What the client sends when creating a category
-// No id (the database creates it) and no slug (the backend generates it from the name)
-// No "required" here: a missing value should give our own validation error
+// Det klienten skickar när en kategori skapas
+// Inget id (databasen skapar det) och ingen slug (backend genererar den från namnet)
+// Inget "required" här: ett saknat värde ska ge vårt eget valideringsfel
 public record CreateCategoryDto(
   string? Name,
   string? Image);

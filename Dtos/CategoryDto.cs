@@ -1,6 +1,6 @@
 ﻿namespace NordRig.Dtos;
 
-// What the API returns for a category, including its products
+// Det API:et returnerar för en kategori, inklusive dess produkter
 public record CategoryDto(
   int Id,
   string Name,
