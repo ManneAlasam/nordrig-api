@@ -106,5 +106,19 @@ public static class CartEndpoints
       // Removed: 204 No Content, there is nothing to return
       return Results.NoContent();
     });
+
+    // DELETE /api/carts/{id:int} - deletes a whole cart with all its rows, 204 on success, 404 if it does not exist
+    app.MapDelete("/api/carts/{id:int}", async (int id, CartService cartService) =>
+    {
+      bool deleted = await cartService.DeleteCartAsync(id);
+
+      if (!deleted)
+      {
+        return Results.NotFound();
+      }
+
+      // Deleted: 204 No Content there is nothing to return
+      return Results.NoContent();
+    });
   }
 }

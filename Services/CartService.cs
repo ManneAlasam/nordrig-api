@@ -169,4 +169,21 @@ public class CartService(ApplicationDbContext context)
 
     return RemoveCartItemResult.Removed;
   }
+
+  // Deletes a whole cart, returns false if the cart does not exist
+  public async Task<bool> DeleteCartAsync(int id)
+  {
+    Cart? cart = await context.Carts.FirstOrDefaultAsync(cart => cart.Id == id);
+
+    if (cart is null)
+    {
+      return false;
+    }
+
+    // The rows of the cart are deleted automatically (cascade delete)
+    context.Carts.Remove(cart);
+    await context.SaveChangesAsync();
+
+    return true;
+  }
 }
