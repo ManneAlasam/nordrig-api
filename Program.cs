@@ -16,6 +16,8 @@ builder.Services.AddScoped<ProductService>();
 // Register the service so it can be injected into the endpoints
 builder.Services.AddScoped<CategoryService>();
 
+builder.Services.AddScoped<CartService>();
+
 // Generate an OpenAPI description of all endpoints
 builder.Services.AddOpenApi();
 
@@ -26,6 +28,9 @@ app.MapProductEndpoints();
 
 // Register all category routes
 app.MapCategoryEndpoints();
+
+// Register all cart routes
+app.MapCartEndpoints();
 
 // Serve the OpenAPI description (/openapi/v1.json) and the Scalar UI (/scalar)
 app.MapOpenApi();
