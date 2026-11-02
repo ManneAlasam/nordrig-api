@@ -1,6 +1,6 @@
 ﻿namespace NordRig.Models;
 
-// Varukorgsentitet, mappas till tabellen Carts
+// En varukorg. Blir tabellen Carts i databasen
 public class Cart
 {
   public int Id { get; set; }

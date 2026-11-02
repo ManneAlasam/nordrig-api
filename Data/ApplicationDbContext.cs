@@ -18,7 +18,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
   // Blir tabellen CartItems
   public DbSet<CartItem> CartItems => Set<CartItem>();
 
-  // Regler som inte kan skrivas som attribut på modellen.
+  // Regler som inte går att sätta med attribut direkt på modellen
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
     // Lagra priser med 2 decimaler, t.ex. 1299.99

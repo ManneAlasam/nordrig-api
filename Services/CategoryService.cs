@@ -5,24 +5,24 @@ using NordRig.Models;
 
 namespace NordRig.Services;
 
-// Innehåller logiken för kategorier så att endpointsen förblir tunna
+// Här ligger logiken för kategorier så att endpointsen kan hållas korta
 public class CategoryService(ApplicationDbContext context)
 {
   // Returnerar alla kategorier, var och en med sina produkter, som DTO:er
   public async Task<List<CategoryDto>> GetAllCategoriesAsync()
   {
-    // Include laddar produkterna, svaret innehåller dem
+    // Include hämtar produkterna också eftersom de ska med i svaret
     List<Category> categories = await context.Categories
       .Include(category => category.Products)
       .ToListAsync();
 
     List<CategoryDto> categoryDtos = [];
 
-    // Mappa varje kategori-entitet till en DTO så att ingen entitet exponeras för klienten
+    // Gör om varje kategori till en DTO så att klienten aldrig får databasklasserna direkt
     foreach (Category category in categories)
     {
 
-      // Mappa kategorins produkter till ProductDto först
+      // Gör först om kategorins produkter till ProductDto
       List<ProductDto> productDtos = [];
 
       foreach (Product product in category.Products)
@@ -54,7 +54,7 @@ public class CategoryService(ApplicationDbContext context)
   // Returnerar en kategori med sina produkter, eller null om id:t inte finns
   public async Task<CategoryDto?> GetCategoryByIdAsync(int id)
   {
-    // Include laddar de relaterade produkterna också, FirstOrDefault ger null om ingen hittas
+    // Include hämtar produkterna också. FirstOrDefault ger null om ingen kategori hittas
     Category? category = await context.Categories
       .Include(category => category.Products)
       .FirstOrDefaultAsync(category => category.Id == id);
@@ -64,7 +64,7 @@ public class CategoryService(ApplicationDbContext context)
       return null;
     }
 
-    // Mappa kategorins produkter till ProductDto först
+    // Gör först om kategorins produkter till ProductDto
     List<ProductDto> productDtos = [];
 
     foreach (Product product in category.Products)
@@ -103,7 +103,7 @@ public class CategoryService(ApplicationDbContext context)
 
     foreach (Category category in categories)
     {
-      // Mappa kategorins produkter till ProductDto först
+      // Gör först om kategorins produkter till ProductDto
       List<ProductDto> productDtos = [];
 
       foreach (Product product in category.Products)
@@ -135,7 +135,7 @@ public class CategoryService(ApplicationDbContext context)
   // Skapar en kategori, returnerar null om en kategori med samma slug redan finns
   public async Task<CategoryDto?> CreateCategoryAsync(CreateCategoryDto createCategoryDto)
   {
-    // Generera sluggen från namnet. Namnet valideras i endpointen innan detta körs.
+    // Skapa sluggen från namnet. Namnet är redan kontrollerat i endpointen
     string slug = SlugHelper.CreateSlug(createCategoryDto.Name!);
 
     // Sluggen måste vara unik. Kontrollera om det redan finns en
@@ -157,7 +157,7 @@ public class CategoryService(ApplicationDbContext context)
     context.Categories.Add(category);
     await context.SaveChangesAsync();
 
-    // Databasen har nu skapat id:t. En ny kategori har inga produkter än
+    // Nu har databasen gett kategorin ett id. En ny kategori har inga produkter än
     CategoryDto categoryDto = new CategoryDto(
       category.Id,
       category.Name,
@@ -171,7 +171,7 @@ public class CategoryService(ApplicationDbContext context)
   // Raderar en kategori med id, returnerar false om den inte finns
   public async Task<bool> DeleteCategoryAsync(int id)
   {
-    // Slå upp kategori-entiteten (vi behöver själva entiteten, inte en DTO)
+    // Hämta själva kategorin från databasen, inte en DTO, eftersom den ska raderas
     Category? category = await context.Categories.FirstOrDefaultAsync(category => category.Id == id);
 
     // Inget att radera
@@ -180,7 +180,7 @@ public class CategoryService(ApplicationDbContext context)
       return false;
     }
 
-    // Markera entiteten för borttagning och skriv det till databasen
+    // Markera den för borttagning och spara ändringen i databasen
     // Raderna i kopplingstabellen tas bort automatiskt (cascade), produkterna finns kvar
     context.Categories.Remove(category);
     await context.SaveChangesAsync();
@@ -188,7 +188,7 @@ public class CategoryService(ApplicationDbContext context)
     return true;
   }
 
-  // Lägger till en produkt i en kategori, returnerar false om kategorin eller produkten inte finns.
+  // Lägger till en produkt i en kategori, returnerar false om kategorin eller produkten inte finns
   public async Task<bool> AddProductToCategoryAsync(int categoryId, int productId)
   {
     // Ladda kategorin med dess produkter så vi kan se vad den redan innehåller
@@ -199,7 +199,7 @@ public class CategoryService(ApplicationDbContext context)
     Product? product = await context.Products
       .FirstOrDefaultAsync(product => product.Id == productId);
 
-    // Någon av dem saknas: inget att koppla ihop
+    // Saknas någon av dem finns det inget att koppla ihop
     if (category is null || product is null)
     {
       return false;
@@ -235,7 +235,7 @@ public class CategoryService(ApplicationDbContext context)
     Product? product = category.Products
       .FirstOrDefault(existingProduct => existingProduct.Id == productId);
 
-    // Produkten finns inte eller ingår inte i kategorin: inget att ta bort
+    // Finns inte produkten, eller ligger den inte i kategorin, finns det inget att ta bort
     if (product is null)
     {
       return false;
@@ -271,7 +271,7 @@ public class CategoryService(ApplicationDbContext context)
   // Returnerar null om kategorin inte finns eller om det nya namnet ger en slug som en annan kategori redan har
   public async Task<CategoryDto?> UpdateCategoryAsync(int id, UpdateCategoryDto updateCategoryDto)
   {
-    // Vi behöver själva entiteten för att ändra den. Include laddar produkterna, svaret innehåller dem
+    // Hämta själva kategorin så att vi kan ändra den. Include hämtar produkterna eftersom de ska med i svaret
     Category? category = await context.Categories
       .Include(category => category.Products)
       .FirstOrDefaultAsync(category => category.Id == id);
@@ -281,7 +281,7 @@ public class CategoryService(ApplicationDbContext context)
       return null;
     }
 
-    // Sluggen följer namnet. Värdena valideras i endpointen innan detta körs
+    // Sluggen följer namnet. Värdena är redan kontrollerade i endpointen
     string slug = SlugHelper.CreateSlug(updateCategoryDto.Name!);
 
     // En annan kategori (inte den här) får inte redan använda sluggen
@@ -296,10 +296,10 @@ public class CategoryService(ApplicationDbContext context)
     category.Image = updateCategoryDto.Image!;
     category.UrlSlug = slug;
 
-    // EF märker att den spårade entiteten ändrats och skriver en UPDATE
+    // EF Core märker själv vad som har ändrats och skickar en UPDATE till databasen
     await context.SaveChangesAsync();
 
-    // Mappa kategorins produkter till ProductDto först
+    // Gör först om kategorins produkter till ProductDto
     List<ProductDto> productDtos = [];
 
     foreach (Product product in category.Products)

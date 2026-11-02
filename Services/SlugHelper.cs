@@ -7,7 +7,7 @@ public static class SlugHelper
 {
   public static string CreateSlug(string name)
   {
-    // Gemener och ta bort mellanslag i början och slutet
+    // Gör om till små bokstäver och ta bort mellanslag i början och slutet
     string slug = name.Trim().ToLower();
 
     // Svenska bokstäver blir vanliga bokstäver

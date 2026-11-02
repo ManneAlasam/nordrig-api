@@ -2,12 +2,12 @@
 
 namespace NordRig.Models;
 
-// Kategori-entitet, mappas till tabellen Categories
+// En kategori. Blir tabellen Categories i databasen
 public class Category
 {
   public int Id { get; set; }
 
-  // Visningsnamn, t.ex. "Tangentbord"
+  // Namnet som visas, t.ex. "Grafikkort"
   [MaxLength(100)]
   public required string Name { get; set; }
 
@@ -19,6 +19,6 @@ public class Category
   [MaxLength(120)]
   public required string UrlSlug { get; set; }
 
-  // Många-till-många: en kategori har många produkter
+  // Många-till-många, en kategori kan innehålla många produkter
   public List<Product> Products { get; set; } = [];
 }

@@ -1,6 +1,6 @@
 ﻿namespace NordRig.Models;
 
-// En rad i en varukorg: en produkt och hur många av den, mappas till tabellen CartItems
+// En rad i varukorgen, alltså en produkt och hur många av den. Blir tabellen CartItems
 public class CartItem
 {
   public int Id { get; set; }

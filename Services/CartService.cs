@@ -5,7 +5,7 @@ using NordRig.Models;
 
 namespace NordRig.Services;
 
-// Innehåller logiken för varukorgar så att endpointen förblir tunn
+// Här ligger logiken för varukorgar så att endpointsen kan hållas korta
 public class CartService(ApplicationDbContext context)
 {
 
@@ -23,7 +23,7 @@ public class CartService(ApplicationDbContext context)
     return cartDto;
   }
 
-  // Include laddar raderna, ThenInclude laddar produkten för varje rad.
+  // Include hämtar raderna och ThenInclude hämtar produkten till varje rad
   public async Task<CartDto?> GetCartByIdAsync(int id)
   {
     Cart? cart = await context.Carts
@@ -39,7 +39,7 @@ public class CartService(ApplicationDbContext context)
     List<CartItemDto> cartItemDtos = [];
     decimal totalPrice = 0;
 
-    // Mappa varje rad till en DTO och räkna ihop totalpriset
+    // Gör om varje rad till en DTO och räkna ihop totalpriset
     foreach (CartItem cartItem in cart.Items)
     {
       decimal lineTotal = cartItem.Product.Price * cartItem.Quantity;
@@ -98,7 +98,7 @@ public class CartService(ApplicationDbContext context)
     }
     else
     {
-      // Produkten finns redan i varukorgen: det totala antalet måste vara högst 99
+      // Produkten finns redan i varukorgen, så det nya totala antalet får vara högst 99
       if (existingCartItem.Quantity + addCartItemDto.Quantity > 99)
       {
         return AddCartItemResult.QuantityTooHigh;

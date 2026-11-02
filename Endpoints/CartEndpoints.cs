@@ -6,7 +6,7 @@ namespace NordRig.Endpoints;
 // Innehåller alla varukorgsrutter
 public static class CartEndpoints
 {
-  // Extension method så att Program.cs kan anropa app.MapCartEndpoints()
+  // Gör så att vi kan skriva app.MapCartEndpoints() i Program.cs (extension method)
   public static void MapCartEndpoints(this WebApplication app)
   {
     // POST /api/carts - skapar en tom varukorg, returnerar 201 Created med varukorgen
@@ -46,7 +46,7 @@ public static class CartEndpoints
 
       AddCartItemResult result = await cartService.AddItemToCartAsync(id, addCartItemDto);
 
-      // Gör om varje utfall från servicen till rätt svar
+      // Välj rätt svar beroende på vad servicen svarade
       if (result == AddCartItemResult.CartNotFound || result == AddCartItemResult.ProductNotFound)
       {
         return Results.NotFound();
@@ -60,7 +60,7 @@ public static class CartEndpoints
         return Results.ValidationProblem(errors);
       }
 
-      // Tillagd: returnera den uppdaterade varukorgen
+      // Produkten lades till, skicka tillbaka den uppdaterade varukorgen
       CartDto? cartDto = await cartService.GetCartByIdAsync(id);
 
       return Results.Ok(cartDto);
@@ -80,13 +80,13 @@ public static class CartEndpoints
 
       UpdateCartItemResult result = await cartService.UpdateCartItemAsync(id, productId, updateCartItemDto);
 
-      // Varukorgen eller raden saknas: 404
+      // Saknas varukorgen eller raden blir det 404
       if (result == UpdateCartItemResult.CartNotFound || result == UpdateCartItemResult.ItemNotFound)
       {
         return Results.NotFound();
       }
 
-      // Uppdaterad: returnera den uppdaterade varukorgen
+      // Antalet ändrades, skicka tillbaka den uppdaterade varukorgen
       CartDto? cartDto = await cartService.GetCartByIdAsync(id);
 
       return Results.Ok(cartDto);
@@ -97,13 +97,13 @@ public static class CartEndpoints
     {
       RemoveCartItemResult result = await cartService.RemoveCartItemAsync(id, productId);
 
-      // Varukorgen eller raden saknas: 404
+      // Saknas varukorgen eller raden blir det 404
       if (result == RemoveCartItemResult.CartNotFound || result == RemoveCartItemResult.ItemNotFound)
       {
         return Results.NotFound();
       }
 
-      // Borttagen: 204 No Content, det finns inget att returnera
+      // Raden togs bort. 204 No Content eftersom det inte finns något att skicka tillbaka
       return Results.NoContent();
     });
 
@@ -117,7 +117,7 @@ public static class CartEndpoints
         return Results.NotFound();
       }
 
-      // Raderad: 204 No Content, det finns inget att returnera
+      // Varukorgen raderades. 204 No Content eftersom det inte finns något att skicka tillbaka
       return Results.NoContent();
     });
   }

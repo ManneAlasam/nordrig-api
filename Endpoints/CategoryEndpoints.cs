@@ -7,14 +7,14 @@ namespace NordRig.Endpoints;
 // Innehåller alla kategorirutter
 public static class CategoryEndpoints
 {
-  // Extension method så att Program.cs kan anropa app.MapCategoryEndpoints()
+  // Gör så att vi kan skriva app.MapCategoryEndpoints() i Program.cs (extension method)
   public static void MapCategoryEndpoints(this WebApplication app)
   {
     // GET /api/categories - returnerar alla kategorier med deras produkter
     // GET /api/categories?slug=... returnerar en lista med 0 eller 1 kategorier som matchar sluggen
     app.MapGet("/api/categories", async (string? slug, CategoryService categoryService) =>
     {
-      // Ingen slug i query string: returnera alla kategorier
+      // Om ingen slug skickas med i URL:en returneras alla kategorier
       if (string.IsNullOrWhiteSpace(slug))
       {
         List<CategoryDto> allCategoryDtos = await categoryService.GetAllCategoriesAsync();
@@ -42,10 +42,10 @@ public static class CategoryEndpoints
       return Results.Ok(categoryDto);
     });
 
-    // POST /api/categories - skapa en kategori, 201 om den skapades, 400 om valideringen misslyckas.
+    // POST /api/categories - skapa en kategori, 201 om den skapades, 400 om valideringen misslyckas
     app.MapPost("/api/categories", async (CreateCategoryDto createCategoryDto, CategoryService categoryService) =>
     {
-      // Samlar alla valideringsfel. Nyckel = fältnamn
+      // Här samlas alla valideringsfel, med fältets namn som nyckel
       Dictionary<string, string[]> errors = [];
 
       if (string.IsNullOrWhiteSpace(createCategoryDto.Name))
@@ -70,7 +70,7 @@ public static class CategoryEndpoints
         errors["image"] = ["Image can be at most 200 characters."];
       }
 
-      // Om det finns fel hittills: svara 400 med ProblemDetails och felen
+      // Finns det några fel så här långt svarar vi 400 och skickar med felen (ProblemDetails)
       if (errors.Count > 0)
       {
         return Results.ValidationProblem(errors);
@@ -90,10 +90,10 @@ public static class CategoryEndpoints
       return Results.Created($"/api/categories/{categoryDto.Id}", categoryDto);
     });
 
-    // DELETE /api/categories/{id} - ta bort en kategori, 204 om den raderades, 404 om den inte finns.
+    // DELETE /api/categories/{id} - ta bort en kategori, 204 om den raderades, 404 om den inte finns
     app.MapDelete("/api/categories/{id:int}", async (int id, CategoryService categoryService) =>
     {
-      // Be servicen radera, den returnerar false när id:t inte finns
+      // Servicen försöker radera och returnerar false om id:t inte finns
       bool deleted = await categoryService.DeleteCategoryAsync(id);
 
       if (!deleted)
@@ -101,7 +101,7 @@ public static class CategoryEndpoints
         return Results.NotFound();
       }
 
-      // 204 = lyckades, inget att skicka tillbaka.
+      // 204 betyder att det gick bra men att det inte finns något att skicka tillbaka
       return Results.NoContent();
     });
 
@@ -153,10 +153,10 @@ public static class CategoryEndpoints
         return Results.NotFound();
       }
 
-      // Samlar alla valideringsfel. Nyckel = fältnamn
+      // Här samlas alla valideringsfel, med fältets namn som nyckel
       Dictionary<string, string[]> errors = [];
 
-      // Applicera operationerna på DTO:n. En felaktig operation (t.ex. en path som inte finns) rapporteras till callbacken
+      // Kör patch-operationerna på DTO:n. Är en operation felaktig, t.ex. en path som inte finns, hamnar felet i callbacken
       List<string> patchErrors = [];
 
       patchDocument.ApplyTo(updateCategoryDto, jsonPatchError => patchErrors.Add(jsonPatchError.ErrorMessage));
@@ -191,7 +191,7 @@ public static class CategoryEndpoints
         errors["image"] = ["Image can be at most 200 characters."];
       }
 
-      // Om det finns fel: svara 400 med ProblemDetails och felen
+      // Finns det några fel svarar vi 400 och skickar med felen (ProblemDetails)
       if (errors.Count > 0)
       {
         return Results.ValidationProblem(errors);

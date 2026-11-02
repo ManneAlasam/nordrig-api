@@ -4,17 +4,17 @@ using NordRig.Services;
 
 namespace NordRig.Endpoints;
 
-// Samlar alla produktrutter så att Program.cs förblir liten
+// Alla produktrutter ligger här så att Program.cs hålls liten
 public static class ProductEndpoints
 {
-  // Extension method som registrerar produktrutterna på appen
+  // Gör så att vi kan skriva app.MapProductEndpoints() i Program.cs (extension method)
   public static void MapProductEndpoints(this WebApplication app)
   {
     // GET /api/products?page=1&pageSize=10 returnerar en sida med produkter
-    // GET /api/products?slug=... returnerar en lista med 0 eller 1 produkter som matchar sluggen.
+    // GET /api/products?slug=... returnerar en lista med 0 eller 1 produkter som matchar sluggen
     app.MapGet("/api/products", async (string? slug, ProductService productService, int page = 1, int pageSize = 10) =>
     {
-      // En slug i query string: alltid 200 OK, listan är tom om ingen produkt har den sluggen.
+      // Om en slug skickas med svarar vi alltid 200 OK. Listan är tom om ingen produkt har den sluggen
       if (!string.IsNullOrWhiteSpace(slug))
       {
         List<ProductDto> productDtos = await productService.GetProductsBySlugAsync(slug);
@@ -22,7 +22,7 @@ public static class ProductEndpoints
         return Results.Ok(productDtos);
       }
 
-      // Samlar valideringsfel för pagineringsvärdena. Nyckel = parameternamn.
+      // Här samlas felen för page och pageSize, med parameterns namn som nyckel
       Dictionary<string, string[]> errors = [];
 
       if (page < 1)
@@ -35,7 +35,7 @@ public static class ProductEndpoints
         errors["pageSize"] = ["PageSize must be between 1 and 100."];
       }
 
-      // Om det finns fel: svara 400 med ProblemDetails och felen
+      // Finns det några fel svarar vi 400 och skickar med felen (ProblemDetails)
       if (errors.Count > 0)
       {
         return Results.ValidationProblem(errors);
@@ -59,11 +59,11 @@ public static class ProductEndpoints
       return Results.Ok(productDto);
     });
 
-    // POST /api/products skapar en produkt.
-    // 201 Created med den nya produkten, eller 400 med valideringsfel.
+    // POST /api/products skapar en produkt
+    // 201 Created med den nya produkten, eller 400 med valideringsfel
     app.MapPost("/api/products", async (CreateProductDto createProductDto, ProductService productService) =>
     {
-      // Samlar alla valideringsfel. Nyckel = fältnamn
+      // Här samlas alla valideringsfel, med fältets namn som nyckel
       Dictionary<string, string[]> errors = [];
 
       if (string.IsNullOrWhiteSpace(createProductDto.Name))
@@ -102,7 +102,7 @@ public static class ProductEndpoints
         errors["image"] = ["Image can be at most 200 characters."];
       }
 
-      // Om det finns fel hittills: svara 400 med ProblemDetails och felen
+      // Finns det några fel så här långt svarar vi 400 och skickar med felen (ProblemDetails)
       if (errors.Count > 0)
       {
         return Results.ValidationProblem(errors);
@@ -122,10 +122,10 @@ public static class ProductEndpoints
       return Results.Created($"/api/products/{productDto.Id}", productDto);
     });
 
-    // DELETE /api/products/{id} - ta bort en produkt, 204 om den raderades, 404 om den inte finns.
+    // DELETE /api/products/{id} - ta bort en produkt, 204 om den raderades, 404 om den inte finns
     app.MapDelete("/api/products/{id:int}", async (int id, ProductService productService) =>
     {
-      // Be servicen radera, den returnerar false när id:t inte finns
+      // Servicen försöker radera och returnerar false om id:t inte finns
       bool deleted = await productService.DeleteProductAsync(id);
 
       if (!deleted)
@@ -133,7 +133,7 @@ public static class ProductEndpoints
         return Results.NotFound();
       }
 
-      // 204 = lyckades, inget att skicka tillbaka.
+      // 204 betyder att det gick bra men att det inte finns något att skicka tillbaka
       return Results.NoContent();
     });
 
@@ -158,10 +158,10 @@ public static class ProductEndpoints
         return Results.NotFound();
       }
 
-      // Samlar alla valideringsfel. Nyckel = fältnamn
+      // Här samlas alla valideringsfel, med fältets namn som nyckel
       Dictionary<string, string[]> errors = [];
 
-      // Applicera operationen på DTO:n. En felaktig operation (t.ex. en path som inte finns) rapporteras till callbacken
+      // Kör patch-operationerna på DTO:n. Är en operation felaktig, t.ex. en path som inte finns, hamnar felet i callbacken
       List<string> patchErrors = [];
 
       patchDocument.ApplyTo(updateProductDto, jsonPatchError => patchErrors.Add(jsonPatchError.ErrorMessage));
@@ -209,7 +209,7 @@ public static class ProductEndpoints
         errors["image"] = ["Image can be at most 200 characters."];
       }
 
-      // Om det finns fel: svara 400 med ProblemDetails och felen
+      // Finns det några fel svarar vi 400 och skickar med felen (ProblemDetails)
       if (errors.Count > 0)
       {
         return Results.ValidationProblem(errors);
@@ -225,7 +225,7 @@ public static class ProductEndpoints
         return Results.ValidationProblem(errors);
       }
 
-      // 200 OK med hela produkten, eftersom sluggen kan ändras när namnet ändras.
+      // 200 OK med hela produkten, eftersom sluggen kan ändras när namnet ändras
       return Results.Ok(productDto);
     })
     .Accepts<JsonPatchDocument<UpdateProductDto>>("application/json-patch+json", "application/json");

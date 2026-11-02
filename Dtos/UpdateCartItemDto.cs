@@ -1,4 +1,4 @@
 ﻿namespace NordRig.Dtos;
 
-// Body för PUT /api/carts/{id}/items/{productId}: det nya antalet för raden
+// Det klienten skickar till PUT /api/carts/{id}/items/{productId}: det nya antalet för raden
 public record UpdateCartItemDto(int Quantity);

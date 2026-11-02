@@ -5,7 +5,7 @@ using NordRig.Models;
 
 namespace NordRig.Services;
 
-// Innehåller logiken för produkter så att endpointsen förblir tunna
+// Här ligger logiken för produkter så att endpointsen kan hållas korta
 public class ProductService(ApplicationDbContext context)
 {
   // Returnerar en sida med produkter från databasen som DTO:er
@@ -21,7 +21,7 @@ public class ProductService(ApplicationDbContext context)
 
     List<ProductDto> productDtos = [];
 
-    // Mappa varje entitet till en DTO så att entiteten aldrig exponeras för klienten.
+    // Gör om varje produkt till en DTO så att klienten aldrig får databasklassen direkt
     foreach (Product product in products)
     {
       ProductDto productDto = new ProductDto(
@@ -92,7 +92,7 @@ public class ProductService(ApplicationDbContext context)
   // Returnerar null om en produkt med samma slug redan finns
   public async Task<ProductDto?> CreateProductAsync(CreateProductDto createProductDto)
   {
-    // Generera sluggen från namnet. Namnet valideras i endpointen innan detta körs.
+    // Skapa sluggen från namnet. Namnet är redan kontrollerat i endpointen
     string slug = SlugHelper.CreateSlug(createProductDto.Name!);
 
     // Sluggen måste vara unik. Kontrollera om det redan finns en
@@ -116,7 +116,7 @@ public class ProductService(ApplicationDbContext context)
     context.Products.Add(product);
     await context.SaveChangesAsync();
 
-    // Databasen har nu skapat id:t och det kan returneras.
+    // Nu har databasen gett produkten ett id som vi kan skicka tillbaka
     ProductDto productDto = new ProductDto(
       product.Id,
       product.Name,
@@ -131,7 +131,7 @@ public class ProductService(ApplicationDbContext context)
   // Raderar en produkt med id, returnerar false om den inte finns
   public async Task<bool> DeleteProductAsync(int id)
   {
-    // Slå upp produkt-entiteten (vi behöver själva entiteten, inte DTO:n)
+    // Hämta själva produkten från databasen, inte en DTO, eftersom den ska raderas
     Product? product = await context.Products.FirstOrDefaultAsync(p => p.Id == id);
 
     // Inget att radera
@@ -140,7 +140,7 @@ public class ProductService(ApplicationDbContext context)
       return false;
     }
 
-    // Markera entiteten för borttagning och skriv det till databasen
+    // Markera den för borttagning och spara ändringen i databasen
     context.Products.Remove(product);
     await context.SaveChangesAsync();
 
@@ -148,7 +148,7 @@ public class ProductService(ApplicationDbContext context)
   }
 
 
-  // Returnerar produktens ändringsbara fält för PATCH, eller null om produkten inte finns.
+  // Returnerar produktens ändringsbara fält för PATCH, eller null om produkten inte finns
   public async Task<UpdateProductDto?> GetProductForUpdateAsync(int id)
   {
     Product? product = await context.Products.FirstOrDefaultAsync(product => product.Id == id);
@@ -174,7 +174,7 @@ public class ProductService(ApplicationDbContext context)
   // Returnerar null om produkten inte finns eller om det nya namnet ger en slug som en annan produkt redan har
   public async Task<ProductDto?> UpdateProductAsync(int id, UpdateProductDto updateProductDto)
   {
-    // Vi behöver själva entiteten för att ändra den
+    // Hämta själva produkten så att vi kan ändra den
     Product? product = await context.Products.FirstOrDefaultAsync(product => product.Id == id);
 
     if (product is null)
@@ -182,7 +182,7 @@ public class ProductService(ApplicationDbContext context)
       return null;
     }
 
-    // Sluggen följer namnet. Värdena valideras i endpointen innan detta körs.
+    // Sluggen följer namnet. Värdena är redan kontrollerade i endpointen
     string slug = SlugHelper.CreateSlug(updateProductDto.Name!);
 
     // En annan produkt (inte den här) får inte redan använda sluggen
@@ -199,7 +199,7 @@ public class ProductService(ApplicationDbContext context)
     product.Image = updateProductDto.Image!;
     product.UrlSlug = slug;
 
-    // EF märker att den spårade entiteten ändrats och skriver en UPDATE
+    // EF Core märker själv vad som har ändrats och skickar en UPDATE till databasen
     await context.SaveChangesAsync();
 
     ProductDto productDto = new ProductDto(

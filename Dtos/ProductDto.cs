@@ -1,6 +1,6 @@
 ﻿namespace NordRig.Dtos;
 
-// Det vi skickar till klienten. Product-entiteten exponeras aldrig direkt.
+// Det här är det klienten får tillbaka. Product-klassen från databasen skickas aldrig ut direkt
 public record ProductDto
   (
   int Id,
